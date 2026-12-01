@@ -11,6 +11,7 @@ import { Relatorios } from './paginas/Relatorios';
 import { Estoque } from './paginas/Estoque';
 import { Compras } from './paginas/Compras';
 import { Contas } from './paginas/Contas';
+import { Caixa } from './paginas/Caixa';
 
 export function App() {
   const { sessao, carregando, definindoSenha } = useSessao();
@@ -33,8 +34,8 @@ export function App() {
 }
 
 function Rotas() {
-  const { tem, podeConfigurar } = usePetshop();
-  const inicial = itensVisiveis(tem, podeConfigurar)[0]?.to;
+  const { tem, podeConfigurar, papel } = usePetshop();
+  const inicial = itensVisiveis(tem, podeConfigurar, papel)[0]?.to;
   if (!inicial) {
     return (
       <div className="tela-centro">
@@ -52,6 +53,7 @@ function Rotas() {
         {tem('spa.agenda') && <Route path="/clientes" element={<Clientes />} />}
         {tem('spa.bot') && <Route path="/conversas" element={<Conversas />} />}
         {tem('spa.relatorios') && podeConfigurar && <Route path="/relatorios" element={<Relatorios />} />}
+        {tem('administracao.caixa') && <Route path="/caixa" element={<Caixa />} />}
         {tem('administracao.estoque') && <Route path="/estoque" element={<Estoque />} />}
         {tem('administracao.compras') && <Route path="/compras" element={<Compras />} />}
         {(tem('administracao.contas_pagar') || tem('administracao.contas_receber')) && <Route path="/contas" element={<Contas />} />}

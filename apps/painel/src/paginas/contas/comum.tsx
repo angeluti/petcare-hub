@@ -176,7 +176,7 @@ function CampoValor({ valor, aoMudar }: { valor: number; aoMudar: (v: number) =>
 type Acao = 'baixar' | 'editar' | 'cancelar' | null;
 
 export function ContaModal({ tipo, conta, aoFechar }: { tipo: TipoConta; conta: ContaPagar | ContaReceber; aoFechar: () => void }) {
-  const { petshop } = usePetshop();
+  const { petshop, tem } = usePetshop();
   const qc = useQueryClient();
   const avisar = useAvisos();
   const categoriasQ = useCategorias(petshop.id);
@@ -184,6 +184,8 @@ export function ContaModal({ tipo, conta, aoFechar }: { tipo: TipoConta; conta: 
   const [acao, setAcao] = useState<Acao>(null);
   const [data, setData] = useState(dia0);
   const [forma, setForma] = useState('pix');
+  const [peloCaixa, setPeloCaixa] = useState(false);
+  const comCaixa = tem('administracao.caixa');
   const [valorTxt, setValorTxt] = useState(escreverNumero(Number(conta.valor)));
   const [venc, setVenc] = useState(conta.vencimento);
   const [descricao, setDescricao] = useState(conta.descricao);
@@ -219,7 +221,7 @@ export function ContaModal({ tipo, conta, aoFechar }: { tipo: TipoConta; conta: 
       const v = lerNumero(valorTxt);
       if (v === null || v < 0) return setErro('Valor inválido.');
       if (!data) return setErro('Informe a data.');
-      return executar(() => baixarConta(tipo, conta.id, forma, data, v), tipo === 'pagar' ? 'Conta paga.' : 'Conta recebida.');
+      return executar(() => baixarConta(tipo, conta.id, forma, data, v, comCaixa && peloCaixa), tipo === 'pagar' ? 'Conta paga.' : 'Conta recebida.');
     }
     if (acao === 'editar') {
       const v = lerNumero(valorTxt);
@@ -279,6 +281,14 @@ export function ContaModal({ tipo, conta, aoFechar }: { tipo: TipoConta; conta: 
             </select>
           </Campo>
           <Campo rotulo="Valor" dica="Com juros ou desconto, informe o valor efetivo"><input inputMode="decimal" value={valorTxt} onChange={(e) => setValorTxt(e.target.value)} /></Campo>
+        </div>
+      )}
+      {acao === 'baixar' && comCaixa && (
+        <div className="checks adm-checks">
+          <label className="check">
+            <input type="checkbox" checked={peloCaixa} onChange={(e) => setPeloCaixa(e.target.checked)} />
+            {tipo === 'pagar' ? 'Pago pelo caixa (sai do caixa aberto)' : 'Recebido pelo caixa (entra no caixa aberto)'}
+          </label>
         </div>
       )}
       {acao === 'editar' && (

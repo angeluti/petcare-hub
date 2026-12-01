@@ -107,7 +107,8 @@ export function useReceberAbertas(petshopId: string, habilitado: boolean) {
 }
 
 export async function atualizarContas(qc: QueryClient, petshopId: string) {
-  await Promise.all(['contas_pagar', 'contas_receber', 'contas_receber_abertas', 'financeiro_categorias', 'agendamentos']
+  await Promise.all(['contas_pagar', 'contas_receber', 'contas_receber_abertas', 'financeiro_categorias', 'agendamentos',
+    'caixa_situacao', 'caixa_movimentos', 'caixa_resumo']
     .map((k) => qc.invalidateQueries({ queryKey: [petshopId, k] })));
 }
 
@@ -133,8 +134,9 @@ export async function editarConta(tipo: TipoConta, id: string, patch: {
   }));
 }
 
-export async function baixarConta(tipo: TipoConta, id: string, forma: string, data: string, valor: number) {
-  dado(await supabase.rpc('conta_baixar', { p_tipo: tipo, p_conta: id, p_forma: forma, p_data: data, p_valor: valor }));
+/** pelo caixa: a baixa entra no caixa aberto (ou fora de caixa, até a próxima abertura). */
+export async function baixarConta(tipo: TipoConta, id: string, forma: string, data: string, valor: number, peloCaixa = false) {
+  dado(await supabase.rpc('conta_baixar', { p_tipo: tipo, p_conta: id, p_forma: forma, p_data: data, p_valor: valor, p_pelo_caixa: peloCaixa }));
 }
 
 export async function cancelarConta(tipo: TipoConta, id: string, motivo: string) {
@@ -146,8 +148,8 @@ export async function reabrirConta(tipo: TipoConta, id: string) {
 }
 
 /** Fiado, parcial ou pendente de um atendimento entregue. */
-export async function receberAtendimento(agendamentoId: string, forma: string, valor: number) {
-  dado(await supabase.rpc('receber_agendamento', { p_agendamento: agendamentoId, p_forma: forma, p_valor: valor }));
+export async function receberAtendimento(agendamentoId: string, forma: string, valor: number, peloCaixa = false) {
+  dado(await supabase.rpc('receber_agendamento', { p_agendamento: agendamentoId, p_forma: forma, p_valor: valor, p_pelo_caixa: peloCaixa }));
 }
 
 // ------------------------------------------------------------------ Categorias (tabela; as de sistema são protegidas)

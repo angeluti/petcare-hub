@@ -408,6 +408,203 @@ export type Database = {
           },
         ]
       }
+      caixa_conferencias: {
+        Row: {
+          contado: number
+          diferenca: number | null
+          esperado: number
+          fechamento: number
+          forma: string
+          id: string
+          petshop_id: string
+          sessao_id: string
+        }
+        Insert: {
+          contado: number
+          diferenca?: number | null
+          esperado: number
+          fechamento: number
+          forma: string
+          id?: string
+          petshop_id: string
+          sessao_id: string
+        }
+        Update: {
+          contado?: number
+          diferenca?: number | null
+          esperado?: number
+          fechamento?: number
+          forma?: string
+          id?: string
+          petshop_id?: string
+          sessao_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "caixa_conferencias_sessao_id_petshop_id_fkey"
+            columns: ["sessao_id", "petshop_id"]
+            isOneToOne: false
+            referencedRelation: "caixa_sessoes"
+            referencedColumns: ["id", "petshop_id"]
+          },
+        ]
+      }
+      caixa_movimentos: {
+        Row: {
+          conta_pagar_id: string | null
+          conta_receber_id: string | null
+          descricao: string | null
+          estorno_de_id: string | null
+          fora_de_caixa: boolean
+          forma: string
+          id: string
+          ocorrido_em: string
+          pagamento_id: string | null
+          petshop_id: string
+          registrado_por: string | null
+          sentido: string
+          sessao_id: string | null
+          tipo: string
+          valor: number
+        }
+        Insert: {
+          conta_pagar_id?: string | null
+          conta_receber_id?: string | null
+          descricao?: string | null
+          estorno_de_id?: string | null
+          fora_de_caixa?: boolean
+          forma: string
+          id?: string
+          ocorrido_em?: string
+          pagamento_id?: string | null
+          petshop_id: string
+          registrado_por?: string | null
+          sentido: string
+          sessao_id?: string | null
+          tipo: string
+          valor: number
+        }
+        Update: {
+          conta_pagar_id?: string | null
+          conta_receber_id?: string | null
+          descricao?: string | null
+          estorno_de_id?: string | null
+          fora_de_caixa?: boolean
+          forma?: string
+          id?: string
+          ocorrido_em?: string
+          pagamento_id?: string | null
+          petshop_id?: string
+          registrado_por?: string | null
+          sentido?: string
+          sessao_id?: string | null
+          tipo?: string
+          valor?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "caixa_movimentos_conta_pagar_id_petshop_id_fkey"
+            columns: ["conta_pagar_id", "petshop_id"]
+            isOneToOne: false
+            referencedRelation: "contas_pagar"
+            referencedColumns: ["id", "petshop_id"]
+          },
+          {
+            foreignKeyName: "caixa_movimentos_conta_receber_id_petshop_id_fkey"
+            columns: ["conta_receber_id", "petshop_id"]
+            isOneToOne: false
+            referencedRelation: "contas_receber"
+            referencedColumns: ["id", "petshop_id"]
+          },
+          {
+            foreignKeyName: "caixa_movimentos_estorno_de_id_petshop_id_fkey"
+            columns: ["estorno_de_id", "petshop_id"]
+            isOneToOne: false
+            referencedRelation: "caixa_movimentos"
+            referencedColumns: ["id", "petshop_id"]
+          },
+          {
+            foreignKeyName: "caixa_movimentos_pagamento_id_petshop_id_fkey"
+            columns: ["pagamento_id", "petshop_id"]
+            isOneToOne: false
+            referencedRelation: "pagamentos"
+            referencedColumns: ["id", "petshop_id"]
+          },
+          {
+            foreignKeyName: "caixa_movimentos_petshop_id_fkey"
+            columns: ["petshop_id"]
+            isOneToOne: false
+            referencedRelation: "petshops"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "caixa_movimentos_sessao_id_petshop_id_fkey"
+            columns: ["sessao_id", "petshop_id"]
+            isOneToOne: false
+            referencedRelation: "caixa_sessoes"
+            referencedColumns: ["id", "petshop_id"]
+          },
+        ]
+      }
+      caixa_sessoes: {
+        Row: {
+          aberto_em: string
+          aberto_por: string | null
+          fechado_em: string | null
+          fechado_por: string | null
+          fechamentos: number
+          fundo_troco: number
+          id: string
+          motivo_reabertura: string | null
+          numero: number
+          observacao: string | null
+          petshop_id: string
+          reaberto_em: string | null
+          reaberto_por: string | null
+          status: string
+        }
+        Insert: {
+          aberto_em?: string
+          aberto_por?: string | null
+          fechado_em?: string | null
+          fechado_por?: string | null
+          fechamentos?: number
+          fundo_troco?: number
+          id?: string
+          motivo_reabertura?: string | null
+          numero: number
+          observacao?: string | null
+          petshop_id: string
+          reaberto_em?: string | null
+          reaberto_por?: string | null
+          status?: string
+        }
+        Update: {
+          aberto_em?: string
+          aberto_por?: string | null
+          fechado_em?: string | null
+          fechado_por?: string | null
+          fechamentos?: number
+          fundo_troco?: number
+          id?: string
+          motivo_reabertura?: string | null
+          numero?: number
+          observacao?: string | null
+          petshop_id?: string
+          reaberto_em?: string | null
+          reaberto_por?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "caixa_sessoes_petshop_id_fkey"
+            columns: ["petshop_id"]
+            isOneToOne: false
+            referencedRelation: "petshops"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       canais_plataforma: {
         Row: {
           ativo: boolean
@@ -3347,6 +3544,90 @@ export type Database = {
         }
         Returns: string
       }
+      caixa_abrir: {
+        Args: { p_fundo?: number; p_observacao?: string; p_petshop: string }
+        Returns: {
+          aberto_em: string
+          aberto_por: string | null
+          fechado_em: string | null
+          fechado_por: string | null
+          fechamentos: number
+          fundo_troco: number
+          id: string
+          motivo_reabertura: string | null
+          numero: number
+          observacao: string | null
+          petshop_id: string
+          reaberto_em: string | null
+          reaberto_por: string | null
+          status: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "caixa_sessoes"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      caixa_categorias: {
+        Args: { p_petshop: string }
+        Returns: {
+          id: string
+          nome: string
+        }[]
+      }
+      caixa_despesa: {
+        Args: {
+          p_categoria: string
+          p_descricao: string
+          p_documento?: string
+          p_forma: string
+          p_fornecedor?: string
+          p_petshop: string
+          p_valor: number
+        }
+        Returns: string
+      }
+      caixa_fechar: {
+        Args: { p_contagem: Json; p_sessao: string }
+        Returns: Json
+      }
+      caixa_movimentar: {
+        Args: {
+          p_motivo: string
+          p_petshop: string
+          p_tipo: string
+          p_valor: number
+        }
+        Returns: string
+      }
+      caixa_reabrir: {
+        Args: { p_motivo: string; p_sessao: string }
+        Returns: {
+          aberto_em: string
+          aberto_por: string | null
+          fechado_em: string | null
+          fechado_por: string | null
+          fechamentos: number
+          fundo_troco: number
+          id: string
+          motivo_reabertura: string | null
+          numero: number
+          observacao: string | null
+          petshop_id: string
+          reaberto_em: string | null
+          reaberto_por: string | null
+          status: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "caixa_sessoes"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      caixa_resumo: { Args: { p_sessao: string }; Returns: Json }
+      caixa_situacao: { Args: { p_petshop: string }; Returns: Json }
       compra_receber: {
         Args: {
           p_fornecedor?: string
@@ -3366,6 +3647,7 @@ export type Database = {
           p_conta: string
           p_data?: string
           p_forma: string
+          p_pelo_caixa?: boolean
           p_tipo: string
           p_valor?: number
         }
@@ -3838,7 +4120,12 @@ export type Database = {
         }[]
       }
       receber_agendamento: {
-        Args: { p_agendamento: string; p_forma: string; p_valor: number }
+        Args: {
+          p_agendamento: string
+          p_forma: string
+          p_pelo_caixa?: boolean
+          p_valor: number
+        }
         Returns: {
           atualizado_em: string
           cancelado_em: string | null

@@ -5,13 +5,14 @@ import { usePetshop } from '../contexto/PetshopAtual';
 import { useSessao } from '../contexto/Sessao';
 import { Logo } from './Logo';
 
-interface ItemMenu { to: string; rotulo: string; icone: string; exige?: string; soConfig?: boolean }
+interface ItemMenu { to: string; rotulo: string; icone: string; exige?: string; soConfig?: boolean; papeis?: string[] }
 
 export const MENU: ItemMenu[] = [
   { to: '/agenda', rotulo: 'Agenda', icone: '▦', exige: 'spa.agenda' },
   { to: '/clientes', rotulo: 'Tutores e pets', icone: '◉', exige: 'spa.agenda' },
   { to: '/conversas', rotulo: 'Atendimento humano', icone: '✆', exige: 'spa.bot' },
   { to: '/relatorios', rotulo: 'Relatórios', icone: '▤', exige: 'spa.relatorios', soConfig: true },
+  { to: '/caixa', rotulo: 'Caixa', icone: '▣', exige: 'administracao.caixa', papeis: ['dono', 'gerente', 'recepcao', 'super_admin'] },
   { to: '/estoque', rotulo: 'Estoque', icone: '▥', exige: 'administracao.estoque' },
   { to: '/compras', rotulo: 'Compras', icone: '▧', exige: 'administracao.compras' },
   { to: '/contas', rotulo: 'Contas', icone: '▦', exige: 'administracao.contas_receber', soConfig: true },
@@ -20,19 +21,20 @@ export const MENU: ItemMenu[] = [
 
 // Ligadas no plano, mas ainda não construídas no painel: aparecem como "em breve".
 const EM_BREVE: { rotulo: string; exige: string }[] = [
-  { rotulo: 'Caixa', exige: 'administracao.caixa' },
   { rotulo: 'Hotel e creche', exige: 'daycare.hotel' },
   { rotulo: 'Prontuário', exige: 'vet.prontuario' },
 ];
 
-export function itensVisiveis(tem: (c: string) => boolean, podeConfigurar: boolean) {
-  return MENU.filter((i) => (!i.exige || tem(i.exige)) && (!i.soConfig || podeConfigurar));
+// papeis: confere o papel principal (o contexto não carrega os adicionais).
+export function itensVisiveis(tem: (c: string) => boolean, podeConfigurar: boolean, papel?: string | null) {
+  return MENU.filter((i) => (!i.exige || tem(i.exige)) && (!i.soConfig || podeConfigurar)
+    && (!i.papeis || podeConfigurar || (!!papel && i.papeis.includes(papel))));
 }
 
 export function Layout() {
   const { petshop, vinculos, trocar, tem, podeConfigurar, papel } = usePetshop();
   const { sessao, sair } = useSessao();
-  const itens = itensVisiveis(tem, podeConfigurar);
+  const itens = itensVisiveis(tem, podeConfigurar, papel);
   const breve = EM_BREVE.filter((i) => tem(i.exige));
 
   return (

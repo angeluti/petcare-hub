@@ -115,10 +115,12 @@ export function AbaReceber() {
 }
 
 function ReceberFiado({ conta, aoFechar }: { conta: ReceberAberta; aoFechar: () => void }) {
-  const { petshop } = usePetshop();
+  const { petshop, tem } = usePetshop();
   const qc = useQueryClient();
   const avisar = useAvisos();
   const [forma, setForma] = useState('pix');
+  const [peloCaixa, setPeloCaixa] = useState(false);
+  const comCaixa = tem('administracao.caixa');
   const [valorTxt, setValorTxt] = useState(escreverNumero(Number(conta.saldo)));
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
@@ -130,7 +132,7 @@ function ReceberFiado({ conta, aoFechar }: { conta: ReceberAberta; aoFechar: () 
     if (Math.round(v * 100) > Math.round(Number(conta.saldo) * 100)) return setErro(`O saldo a receber é ${moeda(Number(conta.saldo))}.`);
     setSalvando(true);
     try {
-      await receberAtendimento(conta.id, forma, Math.round(v * 100) / 100);
+      await receberAtendimento(conta.id, forma, Math.round(v * 100) / 100, comCaixa && peloCaixa);
       await atualizarContas(qc, petshop.id);
       avisar(Math.round(v * 100) === Math.round(Number(conta.saldo) * 100) ? 'Atendimento quitado.' : 'Recebimento parcial registrado.');
       aoFechar();
@@ -155,6 +157,14 @@ function ReceberFiado({ conta, aoFechar }: { conta: ReceberAberta; aoFechar: () 
         </Campo>
         <Campo rotulo="Valor recebido agora"><input inputMode="decimal" value={valorTxt} onChange={(e) => setValorTxt(e.target.value)} /></Campo>
       </div>
+      {comCaixa && (
+        <div className="checks adm-checks">
+          <label className="check">
+            <input type="checkbox" checked={peloCaixa} onChange={(e) => setPeloCaixa(e.target.checked)} />
+            Recebido pelo caixa (entra no caixa aberto)
+          </label>
+        </div>
+      )}
       <p className="nota">O pagamento entra no atendimento, como no check-out. Quando o valor fecha o total, o atendimento fica pago.</p>
       {erro && <p className="erro-texto">{erro}</p>}
     </Modal>
