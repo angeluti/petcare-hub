@@ -8,7 +8,18 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="manifest" href="/manifest.webmanifest">
-    <meta name="theme-color" content="#1f5fd6">
+    <!-- Barra do navegador no celular: superfície do topo do painel (--pc-superficie).
+         O script abaixo e o TemaProvider ajustam ao tema escolhido. -->
+    <meta name="theme-color" content="#ffffff">
+    <script>
+      // Tema escolhido (contexto/Tema.tsx) aplicado antes do primeiro desenho, sem piscar.
+      try {
+        var t = localStorage.getItem('petcarehub.tema');
+        var escuro = t === 'escuro' || (t !== 'claro' && matchMedia('(prefers-color-scheme: dark)').matches);
+        if (t === 'claro' || t === 'escuro') document.documentElement.dataset.theme = t === 'escuro' ? 'dark' : 'light';
+        document.querySelector('meta[name="theme-color"]').content = escuro ? '#122039' : '#ffffff';
+      } catch (e) {}
+    </script>
     <title>PetCare Hub · Painel</title>
   </head>
   <body>

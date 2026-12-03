@@ -34,8 +34,8 @@ export function App() {
 }
 
 function Rotas() {
-  const { tem, podeConfigurar, papel } = usePetshop();
-  const inicial = itensVisiveis(tem, podeConfigurar, papel)[0]?.to;
+  const { tem, podeConfigurar, temPapel } = usePetshop();
+  const inicial = itensVisiveis(tem, podeConfigurar, temPapel)[0]?.to;
   if (!inicial) {
     return (
       <div className="tela-centro">

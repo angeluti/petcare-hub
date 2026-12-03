@@ -8,7 +8,7 @@ import { mensagemDeErro } from '../lib/erros';
 import { PORTES, celularValido, moeda, normalizarTelefone, telefone } from '../lib/formato';
 import { DIAS_SEMANA } from '../lib/tempo';
 import type { HorarioFuncionamento, Recurso, Servico } from '../lib/tipos';
-import { Campo, Carregando, useAvisos } from '../componentes/ui';
+import { Abas, Campo, Carregando, useAba, useAvisos } from '../componentes/ui';
 import { AbaPetshop } from './config/AbaPetshop';
 import { AbaBloqueios } from './config/AbaBloqueios';
 import { AbaAcessos } from './config/AbaAcessos';
@@ -17,7 +17,6 @@ type Aba = 'petshop' | 'geral' | 'horarios' | 'bloqueios' | 'profissionais' | 's
 
 export function Configuracao() {
   const { tem, papel } = usePetshop();
-  const [aba, setAba] = useState<Aba>('petshop');
   const abas: [Aba, string][] = [
     ['petshop', 'Pet shop'],
     ['servicos', 'Serviços e preços'],
@@ -28,14 +27,16 @@ export function Configuracao() {
     ['geral', 'Regras da agenda'],
     ...(papel === 'super_admin' ? ([['acessos', 'Acessos']] as [Aba, string][]) : []),
   ];
+  const [aba, setAba] = useAba(abas.map(([id]) => id));
   return (
     <div className="pagina">
-      <header className="pagina-topo"><h1>Configuração</h1></header>
-      <nav className="abas" role="tablist">
-        {abas.map(([id, rotulo]) => (
-          <button key={id} role="tab" aria-selected={aba === id} className={aba === id ? 'ativo' : ''} onClick={() => setAba(id)}>{rotulo}</button>
-        ))}
-      </nav>
+      <header className="pagina-topo">
+        <div>
+          <h1>Configuração</h1>
+          <p className="mudo">Dados do pet shop, serviços, horários, profissionais e bot</p>
+        </div>
+      </header>
+      <Abas abas={abas} atual={aba} aoMudar={setAba} />
       {aba === 'petshop' && <AbaPetshop />}
       {aba === 'servicos' && <AbaServicos />}
       {aba === 'bloqueios' && <AbaBloqueios />}
@@ -324,7 +325,7 @@ function FormRecurso(props: { recurso?: Recurso; servicos: Servico[]; multiplo: 
   const qc = useQueryClient();
   const avisar = useAvisos();
   const [nome, setNome] = useState(recurso?.nome ?? '');
-  const [cor, setCor] = useState(recurso?.cor ?? '#2f7d6d');
+  const [cor, setCor] = useState(recurso?.cor ?? '#1f5fd6') // azul da marca (--pc-azul); o dono troca;
   const [ativo, setAtivo] = useState(recurso?.ativo ?? true);
   const [capacidade, setCapacidade] = useState(String(recurso?.capacidade ?? 1));
   const [intervalo, setIntervalo] = useState(String(recurso?.intervalo_entrada_min ?? 0));

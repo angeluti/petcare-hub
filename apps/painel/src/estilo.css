@@ -58,8 +58,9 @@
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; }
 body { margin: 0; background: var(--bg); color: var(--tinta); font: 14px/1.5 var(--fonte); -webkit-font-smoothing: antialiased; }
+/* Títulos em Young Serif (identidade, seção 2); h3 é rótulo de bloco, em Figtree. */
 h1 { font-family: var(--fonte-display); font-weight: 400; font-size: 24px; margin: 0; }
-h2 { font-size: 17px; margin: 0; }
+h2 { font-family: var(--fonte-display); font-weight: 400; font-size: 18px; margin: 0; }
 h3 { font-size: 14px; margin: 0 0 10px; }
 a { color: var(--acento); }
 input, select, textarea, button { font: inherit; color: inherit; }
@@ -74,8 +75,9 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .nota { color: var(--mudo); font-size: 13px; margin: 4px 0; }
 .erro-texto { color: var(--perigo); margin: 6px 0; }
 .erro-texto.destaque { background: var(--perigo-suave); padding: 10px 12px; border-radius: 8px; }
-.ok-texto { color: var(--acento); }
+.ok-texto { color: var(--pc-ok); }
 .alerta { color: var(--alerta); background: var(--alerta-suave); padding: 6px 10px; border-radius: 8px; margin: 6px 0 0; }
+.alerta a { color: inherit; font-weight: 600; }
 .alerta.pequeno { padding: 2px 8px; font-size: 12px; display: inline-block; }
 .tag { font-size: 11px; background: var(--superficie-2); border: 1px solid var(--linha); padding: 0 6px; border-radius: 99px; margin-left: 6px; color: var(--mudo); }
 .porte { font-size: 11px; font-weight: 700; background: var(--acento-suave); color: var(--acento); padding: 0 5px; border-radius: 4px; }
@@ -94,11 +96,19 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 
 /* Estrutura */
 .app { display: grid; grid-template-columns: 232px 1fr; min-height: 100%; }
-.lateral { background: var(--superficie); border-right: 1px solid var(--linha); padding: 18px 14px; display: flex; flex-direction: column; gap: 14px; position: sticky; top: 0; height: 100vh; }
-/* Logo: arquivos do pacote de marca, sem alteração. Área de proteção >= 1/4 do símbolo. */
+.lateral { background: var(--superficie); border-right: 1px solid var(--linha); padding: 18px 14px; display: flex; flex-direction: column; gap: 14px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+/* Logo: arquivos do pacote de marca, sem alteração. Área de proteção >= 1/4 do símbolo.
+   Componentes/Logo.tsx põe a versão -cor e a -escuro; aqui aparece só a do tema. */
 .marca { display: inline-flex; align-items: center; padding: 6px 4px; border-radius: 8px; }
-.marca picture, .marca-login picture { display: block; line-height: 0; }
-.marca img, .marca-login img { display: block; max-width: 100%; height: auto; }
+.logo { display: block; line-height: 0; }
+.logo > img { display: block; max-width: 100%; height: auto; }
+.logo > .logo-escuro { display: none; }
+:root[data-theme="dark"] .logo > .logo-claro { display: none; }
+:root[data-theme="dark"] .logo > .logo-escuro { display: block; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .logo > .logo-claro { display: none; }
+  :root:not([data-theme="light"]) .logo > .logo-escuro { display: block; }
+}
 .marca-simbolo { display: none !important; }
 .marca-login { display: grid; justify-items: center; gap: 6px; padding: 8px 0 4px; }
 .marca-sub { font-size: 11px; color: var(--mudo); text-transform: uppercase; letter-spacing: .06em; }
@@ -111,10 +121,28 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .menu-breve { display: grid; gap: 4px; padding: 10px; border: 1px dashed var(--linha); border-radius: 8px; }
 .menu-breve-titulo { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--mudo); }
 .menu-breve-item { color: var(--mudo); font-size: 13px; }
-.usuario { margin-top: auto; display: grid; gap: 2px; font-size: 12px; border-top: 1px solid var(--linha); padding-top: 12px; }
+/* Conta: plano, suporte, tema e usuário (rodapé da lateral; no celular, modal "Sua conta") */
+.conta-lateral { margin-top: auto; border-top: 1px solid var(--linha); padding-top: 12px; }
+.conta-celular { display: none; }
+.conta { display: grid; gap: 10px; }
+.conta-rotulo { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--mudo); }
+.conta-plano { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.conta-plano .conta-rotulo { flex-basis: 100%; }
+.conta-plano .btn-link { padding-left: 0; font-size: 13px; }
+.conta-ajuda { justify-content: flex-start; }
+.conta-ajuda span { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; border: 1px solid currentColor; font-size: 11px; font-weight: 700; }
+.conta-tema { display: grid; gap: 4px; }
+.segmentado.tema { display: flex; }
+.segmentado.tema button { flex: 1 1 0; min-width: 0; padding: 6px 2px; line-height: 0; display: grid; place-items: center; }
+.conta-tema .conta-rotulo b { color: var(--tinta); font-weight: 600; text-transform: none; letter-spacing: 0; }
+.usuario { display: grid; gap: 2px; font-size: 12px; }
 .usuario-email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.usuario-papel { color: var(--mudo); text-transform: capitalize; }
+.usuario-papel { color: var(--mudo); }
 .usuario .btn-link { justify-self: start; padding-left: 0; }
+.conta-modal .usuario { font-size: 14px; }
+.contato-equipe { display: grid; gap: 12px; }
+.contato-equipe p { margin: 0; }
+.confirmacao-texto { margin: 0; }
 .conteudo { min-width: 0; }
 .pagina { padding: 22px 26px 60px; display: grid; gap: 14px; align-content: start; }
 .pagina-topo { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
@@ -123,6 +151,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .tela-centro { min-height: 100%; display: grid; place-items: center; padding: 16px; }
 .cartao { background: var(--superficie); border: 1px solid var(--linha); border-radius: var(--raio); padding: 18px; box-shadow: var(--sombra); }
 .cartao.estreito { width: min(400px, 100%); display: grid; gap: 14px; }
+.login-ajuda { text-align: center; }
 .login-fundo { background: radial-gradient(circle at 20% 10%, var(--acento-suave), transparent 50%), var(--bg); }
 .carregando { color: var(--mudo); padding: 24px 0; }
 .vazio { color: var(--mudo); padding: 40px; text-align: center; border: 1px dashed var(--linha); border-radius: var(--raio); }
@@ -196,7 +225,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .modal.largo { width: min(820px, calc(100vw - 24px)); }
 .modal::backdrop { background: rgb(11 21 36 / .5); }
 .modal-caixa { background: var(--superficie); color: var(--tinta); border-radius: 14px; box-shadow: var(--sombra); display: flex; flex-direction: column; max-height: calc(100vh - 32px); }
-.modal-topo { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--linha); }
+.modal-topo { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--linha); }
 .modal-corpo { padding: 16px 18px; overflow: auto; }
 .modal-rodape { display: flex; gap: 8px; justify-content: flex-end; align-items: center; padding: 12px 18px; border-top: 1px solid var(--linha); }
 .rodape-resumo { margin-right: auto; }
@@ -219,7 +248,8 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .passo { border-bottom: 1px solid var(--linha); padding-bottom: 14px; }
 .passo:last-of-type { border-bottom: 0; }
 .passo h3 { display: flex; gap: 8px; align-items: center; }
-.num { width: 22px; height: 22px; border-radius: 50%; background: var(--acento); color: var(--sobre-acento); font-size: 12px; display: inline-grid; place-items: center; }
+/* Número do passo (círculo). Antes se chamava .num e vazava para as colunas numéricas das tabelas. */
+.passo-num { width: 22px; height: 22px; border-radius: 50%; background: var(--acento); color: var(--sobre-acento); font-size: 12px; display: inline-grid; place-items: center; flex: none; }
 .busca { margin-bottom: 8px; }
 .busca.larga { max-width: 420px; }
 .opcoes { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; align-items: center; }
@@ -260,6 +290,8 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .tabela th, .tabela td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--linha); vertical-align: top; }
 .tabela th { font-size: 12px; color: var(--mudo); font-weight: 600; background: var(--superficie-2); }
 .tabela tr:last-child td { border-bottom: 0; }
+.tabela td, .tabela th { font-variant-numeric: tabular-nums; }
+/* Coluna numérica (valor, quantidade, data curta): alinhada à direita, sem quebrar. */
 .tabela .num { text-align: right; white-space: nowrap; }
 .tabela tr.clicavel { cursor: pointer; }
 .tabela tr.clicavel:hover { background: var(--superficie-2); }
@@ -300,14 +332,20 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 
 /* Celular */
 @media (max-width: 820px) {
-  .app { grid-template-columns: 1fr; }
-  .lateral { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; padding: 10px 16px; gap: 10px; }
+  /* rows: a barra do topo não estica quando a página é curta */
+  .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .lateral { position: static; height: auto; overflow: visible; flex-direction: row; flex-wrap: wrap; align-items: center; align-content: flex-start; padding: 10px 16px; gap: 10px; }
+  .menu-item { white-space: nowrap; }
+  /* Tabela no celular: rola para o lado em vez de quebrar data, hora e valor em várias linhas */
+  .tabela th, .tabela td { white-space: nowrap; }
   .marca-horizontal { display: none !important; }
   .marca-simbolo { display: block !important; }
   .menu { display: flex; overflow-x: auto; width: 100%; order: 3; }
   .menu-breve { display: none; }
-  .usuario { margin: 0 0 0 auto; border: 0; padding: 0; display: flex; gap: 8px; align-items: center; }
-  .usuario-email, .usuario-papel { display: none; }
+  .conta-lateral { display: none; }
+  .conta-celular { display: inline-flex; margin-left: auto; }
+  .seletor-petshop, .petshop-nome { flex: 1 1 0; min-width: 0; }
+  .petshop-nome span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pagina { padding: 16px 16px 60px; }
   .ficha { grid-template-columns: 1fr; }
   .horario-dia { grid-template-columns: 1fr; }
@@ -356,7 +394,8 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .somente-leitura h3 { margin: 0; }
 
 /* ---------- Rodada D: relatórios, atendimento humano, ficha do tutor ---------- */
-.subtitulo { font-family: var(--fonte-display); font-weight: 400; font-size: 18px; margin: 8px 0 0; }
+.subtitulo, .adm-subtitulo { font-family: var(--fonte-display); font-weight: 400; font-size: 18px; margin: 8px 0 0; }
+.adm-subtitulo { margin: 0 0 4px; }
 .campo-inline { display: inline-flex; align-items: center; gap: 6px; color: var(--mudo); }
 .campo-inline input { width: auto; }
 .atalhos { flex-wrap: wrap; }

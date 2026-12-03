@@ -2,11 +2,10 @@
 // Dia a dia: requisições do salão, avisos de reposição, transferências e inventário.
 // Cadastro: produtos (embalagens e mínimo por local), fornecedores e locais.
 // Cada aba aparece conforme o papel; o banco confere de novo em cada ação.
-import { useState } from 'react';
 import { usePetshop } from '../contexto/PetshopAtual';
 import { erroAdm, useLocais, usePermissoesEstoque, usePrepararAdministracao } from '../lib/administracao';
 import { useAvisosEstoque } from '../lib/movimentos';
-import { Carregando } from '../componentes/ui';
+import { Abas, Carregando, useAba } from '../componentes/ui';
 import { AbaRequisicoes } from './estoque/AbaRequisicoes';
 import { AbaAvisos } from './estoque/AbaAvisos';
 import { AbaTransferencias } from './estoque/AbaTransferencias';
@@ -25,7 +24,6 @@ export function Estoque() {
   const locaisQ = useLocais(petshop.id);
   const avisosQ = useAvisosEstoque(petshop.id);
   const comRequisicao = tem('administracao.almoxarifado');
-  const [aba, setAba] = useState<Aba | null>(null);
 
   const variosLocais = (locaisQ.data ?? []).filter((l) => l.ativo).length > 1;
   const nAvisos = (avisosQ.data ?? []).length;
@@ -38,7 +36,7 @@ export function Estoque() {
     ...(perm.estoque ? [['fornecedores', 'Fornecedores'] as [Aba, string]] : []),
     ['locais', 'Locais'],
   ];
-  const atual: Aba = aba && abas.some(([id]) => id === aba) ? aba : abas[0][0];
+  const [atual, setAba] = useAba(abas.map(([id]) => id));
 
   return (
     <div className="pagina">
@@ -48,13 +46,7 @@ export function Estoque() {
           <p className="mudo">Requisições do salão, reposição, inventário e cadastro de produtos</p>
         </div>
       </header>
-      <nav className="abas" role="tablist">
-        {abas.map(([id, rotulo]) => (
-          <button key={id} role="tab" aria-selected={atual === id} className={atual === id ? 'ativo' : ''} onClick={() => setAba(id)}>
-            {rotulo}
-          </button>
-        ))}
-      </nav>
+      <Abas abas={abas} atual={atual} aoMudar={setAba} />
       {preparo.isLoading || perm.carregando ? (
         <Carregando />
       ) : preparo.error ? (

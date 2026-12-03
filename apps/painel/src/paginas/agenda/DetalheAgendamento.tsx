@@ -2,14 +2,16 @@
 // As transições permitidas espelham private.agendamento_status (o banco recusa as demais).
 import { useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { Link } from 'react-router';
 import { usePetshop } from '../../contexto/PetshopAtual';
 import { useHorariosDisponiveis, useRecursos } from '../../lib/consultas';
 import { checkin, checkout, mudarStatus, remarcar, salvarObservacoes } from '../../lib/acoes';
 import { ehConflitoDeHorario, mensagemDeErro } from '../../lib/erros';
+import { PAPEIS_CAIXA, useSituacaoCaixa } from '../../lib/caixa';
 import { linkWhatsApp, moeda, telefone } from '../../lib/formato';
 import { diaDe, duracaoMin, hora, instante, rotuloDia, rotuloPeriodo, somarMinutos, type Dia } from '../../lib/tempo';
 import { STATUS_ROTULO, TIPO_BLOQUEIO_ROTULO, type AgendamentoLista, type Bloqueio, type StatusAgendamento } from '../../lib/tipos';
-import { Campo, Carregando, Modal, useAvisos } from '../../componentes/ui';
+import { Campo, Carregando, Modal, useAvisos, useConfirmar } from '../../componentes/ui';
 
 type Painel = null | 'remarcar' | 'cancelar' | 'checkout';
 
@@ -18,6 +20,7 @@ export function DetalheAgendamento({ ag, bloqueio, aoFechar }: { ag: Agendamento
   const fuso = petshop.fuso;
   const qc = useQueryClient();
   const avisar = useAvisos();
+  const confirmar = useConfirmar();
   const [painel, setPainel] = useState<Painel>(null);
   const [obs, setObs] = useState(ag.observacoes ?? '');
   const [ocupado, setOcupado] = useState(false);
@@ -44,8 +47,12 @@ export function DetalheAgendamento({ ag, bloqueio, aoFechar }: { ag: Agendamento
 
   const status = (s: StatusAgendamento, msg: string) => executar(() => mudarStatus(ag, s), msg);
 
-  function marcarNoShow() {
-    if (new Date(ag.inicio) > new Date() && !window.confirm('O horário ainda não chegou. Marcar como "não veio" mesmo assim?')) return;
+  async function marcarNoShow() {
+    if (new Date(ag.inicio) > new Date() && !(await confirmar({
+      titulo: 'O horário ainda não chegou',
+      texto: 'Marcar como "não veio" mesmo assim?',
+      confirmar: 'Marcar "não veio"',
+    }))) return;
     status('no_show', 'Marcado como não compareceu.');
   }
 
@@ -290,6 +297,7 @@ function Checkout(props: {
   const num = Number(valor.replace(/\./g, '').replace(',', '.'));
   return (
     <div className="subform">
+      {!fiado && <SituacaoCaixaCheckout />}
       <div className="linha-campos">
         <Campo rotulo="Forma">
           <select value={forma} onChange={(e) => setForma(e.target.value)} disabled={fiado}>
@@ -313,5 +321,26 @@ function Checkout(props: {
         >Entregar pet</button>
       </div>
     </div>
+  );
+}
+
+// Item 5 das Pendências da Administração: o check-out nunca é bloqueado pelo caixa
+// (arquivo 24). Com o caixa fechado, o pagamento fica "fora de caixa" e entra no próximo
+// caixa aberto; o aviso só deixa isso claro antes de confirmar.
+// caixa_situacao é só de recepção, dono e gerente: para os outros papéis não há aviso.
+function SituacaoCaixaCheckout() {
+  const { petshop, tem, temPapel } = usePetshop();
+  const fuso = petshop.fuso;
+  const pode = tem('administracao.caixa') && temPapel(...PAPEIS_CAIXA);
+  const q = useSituacaoCaixa(petshop.id, pode);
+  if (!pode || !q.data) return null;
+  if (q.data.aberto && q.data.sessao) {
+    return <p className="nota">Entra no caixa nº {q.data.sessao.numero}, aberto às {hora(q.data.sessao.aberto_em, fuso)}.</p>;
+  }
+  return (
+    <p className="alerta">
+      <b>O caixa está fechado.</b> O pet pode ser entregue: o pagamento fica fora de caixa e entra no próximo caixa aberto.{' '}
+      <Link to="/caixa">Abrir o caixa</Link>
+    </p>
   );
 }

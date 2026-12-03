@@ -1,9 +1,8 @@
 // Administração · Contas (FN-02 a receber, FN-03 a pagar, FN-06 categorias).
 // Só dono e gerente (papéis efetivos; a RLS "financeiro" garante).
-import { useState } from 'react';
 import { usePetshop } from '../contexto/PetshopAtual';
 import { erroAdm, usePermissoesEstoque, usePrepararAdministracao } from '../lib/administracao';
-import { Carregando, Vazio } from '../componentes/ui';
+import { Abas, Carregando, Vazio, useAba } from '../componentes/ui';
 import { AbaPagar } from './contas/AbaPagar';
 import { AbaReceber } from './contas/AbaReceber';
 import { AbaCategorias } from './contas/AbaCategorias';
@@ -20,7 +19,7 @@ export function Contas() {
     ...(tem('administracao.contas_receber') ? [['receber', 'A receber'] as [Aba, string]] : []),
     ['categorias', 'Categorias'],
   ];
-  const [aba, setAba] = useState<Aba>(abas[0][0]);
+  const [aba, setAba] = useAba(abas.map(([id]) => id));
 
   return (
     <div className="pagina">
@@ -36,11 +35,7 @@ export function Contas() {
         <Vazio>Contas é usada pelo dono e pelo gerente.</Vazio>
       ) : (
         <>
-          <nav className="abas" role="tablist">
-            {abas.map(([id, rotulo]) => (
-              <button key={id} role="tab" aria-selected={aba === id} className={aba === id ? 'ativo' : ''} onClick={() => setAba(id)}>{rotulo}</button>
-            ))}
-          </nav>
+          <Abas abas={abas} atual={aba} aoMudar={setAba} />
           {aba === 'pagar' && <AbaPagar />}
           {aba === 'receber' && <AbaReceber />}
           {aba === 'categorias' && <AbaCategorias />}

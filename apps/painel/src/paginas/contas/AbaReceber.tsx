@@ -146,7 +146,7 @@ function ReceberFiado({ conta, aoFechar }: { conta: ReceberAberta; aoFechar: () 
   return (
     <Modal titulo="Receber atendimento" aberto aoFechar={aoFechar}
            rodape={<><button className="btn" onClick={aoFechar}>Cancelar</button>
-                     <button className="btn primario" disabled={salvando} onClick={receber}>{salvando ? 'Registrando…' : 'Registrar recebimento'}</button></>}>
+                     <button className="btn primario" disabled={salvando} onClick={receber}>{salvando ? 'Recebendo…' : 'Receber'}</button></>}>
       <p>{conta.descricao}{conta.tutor ? ` · ${conta.tutor}` : ''}</p>
       <p className="mudo">Total {moeda(Number(conta.valor))} · já recebido {moeda(Number(conta.recebido))} · a receber <b>{moeda(Number(conta.saldo))}</b></p>
       <div className="linha-campos">

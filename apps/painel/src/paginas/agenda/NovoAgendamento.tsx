@@ -161,7 +161,7 @@ export function NovoAgendamento(props: {
         <div className="passos">
           {/* 1. Tutor */}
           <section className="passo">
-            <h3><span className="num">1</span> Tutor</h3>
+            <h3><span className="passo-num">1</span> Tutor</h3>
             {tutor ? (
               <div className="escolhido">
                 <div><b>{tutor.nome}</b> <span className="mudo">{telefone(tutor.tutores?.telefone)}</span></div>
@@ -193,7 +193,7 @@ export function NovoAgendamento(props: {
           {/* 2. Pet */}
           {tutor && (
             <section className="passo">
-              <h3><span className="num">2</span> Pet</h3>
+              <h3><span className="passo-num">2</span> Pet</h3>
               {novoPet ? (
                 <FormPet
                   petshopId={petshop.id}
@@ -226,7 +226,7 @@ export function NovoAgendamento(props: {
           {/* 3. Serviços */}
           {pet && porte && (
             <section className="passo">
-              <h3><span className="num">3</span> Serviços <span className="mudo">porte {porte}</span></h3>
+              <h3><span className="passo-num">3</span> Serviços <span className="mudo">porte {porte}</span></h3>
               <div className="servicos-escolha">
                 {ativos.map((s) => {
                   const p = s.servico_precos.find((x) => x.porte === porte);
@@ -245,7 +245,7 @@ export function NovoAgendamento(props: {
           {/* 4. Dia e horário */}
           {pronto && (
             <section className="passo">
-              <h3><span className="num">4</span> Dia e horário</h3>
+              <h3><span className="passo-num">4</span> Dia e horário</h3>
               <div className="linha-campos">
                 <Campo rotulo="Dia">
                   <input type="date" value={dia} onChange={(e) => { if (e.target.value) { setDia(e.target.value); setInicioEscolhido(null); } }} />

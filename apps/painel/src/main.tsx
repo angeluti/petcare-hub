@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter } from 'react-router';
 import { App } from './App';
 import { SessaoProvider } from './contexto/Sessao';
+import { TemaProvider } from './contexto/Tema';
 import { AvisosProvider } from './componentes/ui';
 // Fontes locais da marca (sem Google Fonts: LGPD e sem depender de outro domínio)
 import '@fontsource/young-serif/400.css';
@@ -23,9 +24,11 @@ createRoot(document.getElementById('root')!).render(
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <SessaoProvider>
-          <AvisosProvider>
-            <App />
-          </AvisosProvider>
+          <TemaProvider>
+            <AvisosProvider>
+              <App />
+            </AvisosProvider>
+          </TemaProvider>
         </SessaoProvider>
       </BrowserRouter>
     </QueryClientProvider>

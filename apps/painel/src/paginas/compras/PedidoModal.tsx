@@ -104,11 +104,11 @@ export function PedidoModal(props: {
             {p?.status === 'rascunho' && (
               <button className="btn primario" disabled={ocupado || cabecalhoMudou || p.pedido_compra_itens.length === 0}
                       title={cabecalhoMudou ? 'Salve os dados antes de enviar' : undefined}
-                      onClick={() => executar(() => enviarPedido(p.id), `Pedido nº ${p.numero} marcado como enviado.`)}>
-                Marcar como enviado
+                      onClick={() => executar(() => enviarPedido(p.id), `Pedido nº ${p.numero} enviado.`)}>
+                Enviar
               </button>
             )}
-            {podeReceber && <button className="btn primario" onClick={() => props.aoReceber(p)}>Registrar recebimento</button>}
+            {podeReceber && <button className="btn primario" onClick={() => props.aoReceber(p)}>Receber</button>}
           </>
         )
       }

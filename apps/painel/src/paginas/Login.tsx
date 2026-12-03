@@ -5,6 +5,7 @@ import { mensagemDeErro } from '../lib/erros';
 import { useNavigate } from 'react-router';
 import { useSessao } from '../contexto/Sessao';
 import { Logo } from '../componentes/Logo';
+import { EMAIL_SUPORTE, linkEmailEquipe } from '../config';
 
 export function Login() {
   const [email, setEmail] = useState('');
@@ -50,6 +51,10 @@ export function Login() {
         {info && <p className="ok-texto">{info}</p>}
         <button className="btn primario cheio" disabled={enviando}>{enviando ? 'Entrando…' : 'Entrar'}</button>
         <button type="button" className="btn-link" onClick={esqueci}>Esqueci minha senha</button>
+        <p className="nota login-ajuda">
+          Problemas para entrar?{' '}
+          <a href={linkEmailEquipe(EMAIL_SUPORTE, 'Suporte · acesso ao painel', `Não consigo entrar no painel.\n\nE-mail de acesso: ${email.trim()}`)}>Fale com o suporte</a>
+        </p>
       </form>
     </div>
   );

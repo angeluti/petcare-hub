@@ -238,7 +238,7 @@ export function ContaModal({ tipo, conta, aoFechar }: { tipo: TipoConta; conta: 
     }
   }
 
-  const rotuloQuitar = tipo === 'pagar' ? 'Registrar pagamento' : 'Registrar recebimento';
+  const rotuloQuitar = tipo === 'pagar' ? 'Pagar' : 'Receber';
   return (
     <Modal titulo={conta.descricao + (conta.parcelas > 1 ? ` (${conta.parcela}/${conta.parcelas})` : '')} aberto aoFechar={aoFechar}
       rodape={acao ? (

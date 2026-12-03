@@ -1,20 +1,20 @@
 // Administração · Compras (ES-15 pedido de compra, ES-04 recebimento e entrada sem pedido).
 // Só dono, gerente e estoquista (papéis efetivos, os mesmos da RLS).
-import { useState } from 'react';
 import { usePetshop } from '../contexto/PetshopAtual';
 import { erroAdm, usePermissoesEstoque, usePrepararAdministracao } from '../lib/administracao';
-import { Carregando, Vazio } from '../componentes/ui';
+import { Abas, Carregando, Vazio, useAba } from '../componentes/ui';
 import { AbaPedidos } from './compras/AbaPedidos';
 import { AbaRecebimentos } from './compras/AbaRecebimentos';
 import '../administracao.css';
 
 type Aba = 'pedidos' | 'recebimentos';
+const ABAS: [Aba, string][] = [['pedidos', 'Pedidos'], ['recebimentos', 'Recebimentos']];
 
 export function Compras() {
   const { petshop } = usePetshop();
   const preparo = usePrepararAdministracao(petshop.id);
   const perm = usePermissoesEstoque(petshop.id);
-  const [aba, setAba] = useState<Aba>('pedidos');
+  const [aba, setAba] = useAba(ABAS.map(([id]) => id));
 
   return (
     <div className="pagina">
@@ -32,13 +32,7 @@ export function Compras() {
         <Vazio>Compras é usada pelo dono, pelo gerente e pelo estoquista.</Vazio>
       ) : (
         <>
-          <nav className="abas" role="tablist">
-            {([['pedidos', 'Pedidos'], ['recebimentos', 'Recebimentos']] as [Aba, string][]).map(([id, rotulo]) => (
-              <button key={id} role="tab" aria-selected={aba === id} className={aba === id ? 'ativo' : ''} onClick={() => setAba(id)}>
-                {rotulo}
-              </button>
-            ))}
-          </nav>
+          <Abas abas={ABAS} atual={aba} aoMudar={setAba} />
           {aba === 'pedidos' ? <AbaPedidos /> : <AbaRecebimentos />}
         </>
       )}

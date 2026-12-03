@@ -346,7 +346,7 @@ function Embalagens({ produto, podeEditar }: { produto: Produto; podeEditar: boo
       <p className="nota">
         {unitario
           ? `A unidade de controle é ${nomeUnidade(produto)}. Cada embalagem contém um número inteiro dela e entra no estoque como essa quantidade de unidades.`
-          : `O estoque é guardado em ${produto.unidade_base} e mostrado em ${MEDIDAS[produto.unidade_base].sigla}.`}
+          : `O estoque é guardado em ${produto.unidade_base} e mostrado em ${MEDIDAS[produto.unidade_base as keyof typeof MEDIDAS].sigla}.`}
         {' '}Cada compra e requisição guarda a embalagem do momento: mudar aqui não altera o histórico.
       </p>
       <div className="tabela-wrap">

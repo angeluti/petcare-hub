@@ -110,7 +110,9 @@ export async function criarPedido(petshopId: string, fornecedorId: string, dataP
   const novo = dado<{ id: string }>(
     await supabase
       .from('pedidos_compra')
-      .insert({ petshop_id: petshopId, fornecedor_id: fornecedorId, data_prevista: dataPrevista, observacao: observacao.trim() || null })
+      // numero: o trigger pedidos_compra_proteger sempre sobrescreve no INSERT (proximo_numero).
+      // Vai 0 só porque os tipos gerados marcam a coluna como obrigatória (NOT NULL sem default).
+      .insert({ petshop_id: petshopId, fornecedor_id: fornecedorId, numero: 0, data_prevista: dataPrevista, observacao: observacao.trim() || null })
       .select('id')
       .single(),
   );

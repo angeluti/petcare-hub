@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useSearchParams } from 'react-router';
 
 // ---------------------------------------------------------------- Modal
 export function Modal(props: {
@@ -51,7 +52,7 @@ export function AvisosProvider({ children }: { children: ReactNode }) {
   }, []);
   return (
     <AvisoCtx.Provider value={avisar}>
-      {children}
+      <ConfirmacaoProvider>{children}</ConfirmacaoProvider>
       <div className="avisos" role="status" aria-live="polite">
         {avisos.map((a) => (
           <div key={a.id} className={`aviso aviso-${a.tipo}`}>{a.texto}</div>
@@ -82,4 +83,59 @@ export function Vazio({ children }: { children: ReactNode }) {
 
 export function Carregando({ texto = 'Carregando…' }: { texto?: string }) {
   return <div className="carregando">{texto}</div>;
+}
+
+// ---------------------------------------------------------------- Confirmação
+// Substitui o window.confirm: mesmo visual dos outros modais e funciona no tema escuro.
+//   const confirmar = useConfirmar();
+//   if (!(await confirmar({ titulo: 'Remover?', texto: '…', confirmar: 'Remover', perigo: true }))) return;
+interface PedidoConfirmacao { titulo: string; texto: ReactNode; confirmar?: string; cancelar?: string; perigo?: boolean }
+const ConfirmarCtx = createContext<(p: PedidoConfirmacao) => Promise<boolean>>(async () => false);
+
+function ConfirmacaoProvider({ children }: { children: ReactNode }) {
+  const [pedido, setPedido] = useState<(PedidoConfirmacao & { responder: (ok: boolean) => void }) | null>(null);
+  const confirmar = useCallback((p: PedidoConfirmacao) => new Promise<boolean>((responder) => setPedido({ ...p, responder })), []);
+  const fechar = (ok: boolean) => { pedido?.responder(ok); setPedido(null); };
+  return (
+    <ConfirmarCtx.Provider value={confirmar}>
+      {children}
+      <Modal titulo={pedido?.titulo ?? ''} aberto={!!pedido} aoFechar={() => fechar(false)}
+        rodape={<>
+          <button className="btn" onClick={() => fechar(false)}>{pedido?.cancelar ?? 'Voltar'}</button>
+          <button className={pedido?.perigo ? 'btn perigo' : 'btn primario'} onClick={() => fechar(true)} autoFocus>
+            {pedido?.confirmar ?? 'Confirmar'}
+          </button>
+        </>}>
+        <div className="confirmacao-texto">{pedido?.texto}</div>
+      </Modal>
+    </ConfirmarCtx.Provider>
+  );
+}
+
+export function useConfirmar() {
+  return useContext(ConfirmarCtx);
+}
+
+// ---------------------------------------------------------------- Abas
+// A aba fica na URL (?aba=…): recarregar mantém a aba e dá para mandar o link dela.
+// Aba pedida que não existe para o papel ou o plano cai na primeira.
+export function useAba<T extends string>(validas: readonly T[]): [T, (aba: T) => void] {
+  const [params, setParams] = useSearchParams();
+  const pedida = params.get('aba') as T | null;
+  const atual = pedida && validas.includes(pedida) ? pedida : validas[0];
+  const mudar = useCallback((aba: T) => {
+    setParams((p) => { const n = new URLSearchParams(p); n.set('aba', aba); return n; }, { replace: true });
+  }, [setParams]);
+  return [atual, mudar];
+}
+
+export function Abas<T extends string>(props: { abas: readonly (readonly [T, string])[]; atual: T; aoMudar: (aba: T) => void }) {
+  return (
+    <nav className="abas" role="tablist">
+      {props.abas.map(([id, rotulo]) => (
+        <button key={id} role="tab" aria-selected={props.atual === id} className={props.atual === id ? 'ativo' : ''}
+                onClick={() => props.aoMudar(id)}>{rotulo}</button>
+      ))}
+    </nav>
+  );
 }

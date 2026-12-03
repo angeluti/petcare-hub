@@ -42,7 +42,7 @@ export function Relatorios() {
       <header className="pagina-topo">
         <div>
           <h1>Relatórios</h1>
-          <p className="mudo">Agendamentos pela data do atendimento, no fuso do pet shop.</p>
+          <p className="mudo">Agendamentos pela data do atendimento, no fuso do pet shop</p>
         </div>
       </header>
 

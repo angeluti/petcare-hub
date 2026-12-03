@@ -1,17 +1,26 @@
-// Logo do PetCare Hub (arquivos do pacote de marca em /public/logo).
-// O painel segue o tema do sistema (prefers-color-scheme), então o <picture>
-// troca para a versão -escuro sozinho. Não use a versão -cor sobre fundo escuro:
-// o contorno da orelha e os olhos usam a cor do fundo previsto.
+// Logo do PetCare Hub, importada direto do pacote de marca (packages/brand/logo).
+// O Vite copia os arquivos no build: não há cópia manual em public/ para divergir.
+//
+// As duas versões entram na página e o CSS mostra uma só (.logo-claro / .logo-escuro em
+// estilo.css), conforme o tema escolhido (data-theme) ou o do sistema. Nunca use a versão
+// -cor sobre fundo escuro: o contorno da orelha e os olhos usam a cor do fundo previsto.
+import horizontalCor from '../../../../packages/brand/logo/logo-horizontal-cor.svg';
+import horizontalEscuro from '../../../../packages/brand/logo/logo-horizontal-escuro.svg';
+import simboloCor from '../../../../packages/brand/logo/simbolo-cor.svg';
+import simboloEscuro from '../../../../packages/brand/logo/simbolo-escuro.svg';
+
+const ARQUIVOS = {
+  horizontal: { cor: horizontalCor, escuro: horizontalEscuro, proporcao: 4.03 }, // viewBox 403×100
+  simbolo: { cor: simboloCor, escuro: simboloEscuro, proporcao: 1 },             // viewBox 100×100
+};
 
 export function Logo(props: { tipo?: 'horizontal' | 'simbolo'; altura: number; className?: string }) {
-  const tipo = props.tipo ?? 'horizontal';
-  const arquivo = tipo === 'horizontal' ? 'logo-horizontal' : 'simbolo';
-  // viewBox: horizontal 403×100, símbolo 100×100
-  const largura = Math.round(tipo === 'horizontal' ? props.altura * 4.03 : props.altura);
+  const a = ARQUIVOS[props.tipo ?? 'horizontal'];
+  const largura = Math.round(props.altura * a.proporcao);
   return (
-    <picture className={props.className}>
-      <source srcSet={`/logo/${arquivo}-escuro.svg`} media="(prefers-color-scheme: dark)" />
-      <img src={`/logo/${arquivo}-cor.svg`} alt="PetCare Hub" width={largura} height={props.altura} />
-    </picture>
+    <span className={`logo ${props.className ?? ''}`.trim()}>
+      <img className="logo-claro" src={a.cor} alt="PetCare Hub" width={largura} height={props.altura} />
+      <img className="logo-escuro" src={a.escuro} alt="PetCare Hub" width={largura} height={props.altura} />
+    </span>
   );
 }

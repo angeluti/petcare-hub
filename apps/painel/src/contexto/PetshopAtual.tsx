@@ -1,5 +1,6 @@
 // Descobre a quais pet shops o usuário pertence, qual está selecionado,
-// o papel dele ali e as funcionalidades ligadas (minhas_funcionalidades).
+// os papéis dele ali (principal + adicionais, por meus_papeis) e as
+// funcionalidades ligadas (minhas_funcionalidades).
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase, dado } from '../lib/supabase';
@@ -14,10 +15,16 @@ interface Vinculo { petshop: Petshop; papel: Papel }
 
 interface PetshopCtx {
   petshop: Petshop;
+  /** papel principal (petshop_membros.papel): o que aparece como rótulo */
   papel: Papel;
+  /** papéis efetivos: principal + papeis_adicionais (os mesmos que a RLS considera) */
+  papeis: string[];
+  /** true se algum papel efetivo está na lista */
+  temPapel: (...lista: string[]) => boolean;
   vinculos: Vinculo[];
   funcionalidades: Set<string>;
   tem: (codigo: string) => boolean;
+  /** dono, gerente ou super admin, como papel principal ou adicional */
   podeConfigurar: boolean;
   trocar: (id: string) => void;
 }
@@ -80,33 +87,44 @@ export function PetshopProvider({ children }: { children: ReactNode }) {
       dado<string[]>(await supabase.rpc('minhas_funcionalidades', { p_petshop: atual!.petshop.id })),
   });
 
+  // Mesma chave do useMeusPapeis (lib/administracao): o cache é compartilhado com as telas.
+  const papeisQ = useQuery({
+    queryKey: [atual?.petshop.id, 'meus_papeis'],
+    enabled: !!atual,
+    queryFn: async () => dado<string[]>(await supabase.rpc('meus_papeis', { p_petshop: atual!.petshop.id })),
+  });
+
   const valor = useMemo<PetshopCtx | null>(() => {
-    if (!atual || !funcsQ.data) return null;
+    if (!atual || !funcsQ.data || !papeisQ.data) return null;
     const funcionalidades = new Set(funcsQ.data);
+    const papeis = papeisQ.data.length ? papeisQ.data : [atual.papel];
+    const temPapel = (...lista: string[]) => papeis.some((p) => lista.includes(p));
     return {
       petshop: atual.petshop,
       papel: atual.papel,
+      papeis,
+      temPapel,
       vinculos,
       funcionalidades,
       tem: (c) => funcionalidades.has(c),
-      podeConfigurar: ['dono', 'gerente', 'super_admin'].includes(atual.papel),
+      podeConfigurar: temPapel('dono', 'gerente', 'super_admin'),
       trocar: (id) => {
         gravarPreferido(id);
         setSelecionado(id);
         qc.removeQueries({ predicate: (q) => q.queryKey[0] !== 'vinculos' });
       },
     };
-  }, [atual, funcsQ.data, vinculos, qc]);
+  }, [atual, funcsQ.data, papeisQ.data, vinculos, qc]);
 
-  if (vinculosQ.isLoading || (atual && funcsQ.isLoading)) {
+  if (vinculosQ.isLoading || (atual && (funcsQ.isLoading || papeisQ.isLoading))) {
     return <div className="tela-centro"><div className="carregando">Carregando pet shop…</div></div>;
   }
-  if (vinculosQ.error || funcsQ.error) {
+  if (vinculosQ.error || funcsQ.error || papeisQ.error) {
     return (
       <div className="tela-centro">
         <div className="cartao estreito">
           <h2>Não foi possível carregar seu pet shop</h2>
-          <p className="mudo">{mensagemDeErro(vinculosQ.error ?? funcsQ.error)}</p>
+          <p className="mudo">{mensagemDeErro(vinculosQ.error ?? funcsQ.error ?? papeisQ.error)}</p>
           <SairBotao />
         </div>
       </div>

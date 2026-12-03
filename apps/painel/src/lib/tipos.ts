@@ -5,6 +5,18 @@ import type { Porte } from './formato';
 
 export type Papel = 'dono' | 'gerente' | 'recepcao' | 'profissional' | 'veterinario' | 'hospedagem' | 'estoquista' | 'super_admin';
 
+/** Rótulo de cada papel na tela (o código do banco não tem acento). */
+export const PAPEL_ROTULO: Record<string, string> = {
+  dono: 'Dono',
+  gerente: 'Gerente',
+  recepcao: 'Recepção',
+  profissional: 'Profissional',
+  veterinario: 'Veterinário',
+  hospedagem: 'Hotel e creche',
+  estoquista: 'Estoquista',
+  super_admin: 'Harpia (super admin)',
+};
+
 export interface Petshop {
   id: string;
   nome: string;

@@ -8,7 +8,7 @@ import { mensagemDeErro } from '../../lib/erros';
 import { proximosFeriados } from '../../lib/feriados';
 import { diaDe, ehMeiaNoite, hoje, instante, rotuloDia, rotuloPeriodo, somarDias } from '../../lib/tempo';
 import { TIPO_BLOQUEIO_ROTULO, type Bloqueio } from '../../lib/tipos';
-import { Carregando, Modal, Vazio, useAvisos } from '../../componentes/ui';
+import { Carregando, Modal, Vazio, useAvisos, useConfirmar } from '../../componentes/ui';
 import { FormBloqueio, invalidarBloqueios } from '../../componentes/Bloqueios';
 
 export function AbaBloqueios() {
@@ -16,6 +16,7 @@ export function AbaBloqueios() {
   const q = useBloqueiosFuturos(petshop.id);
   const qc = useQueryClient();
   const avisar = useAvisos();
+  const confirmar = useConfirmar();
   const [novo, setNovo] = useState(false);
   const [nacionais, setNacionais] = useState(false);
   const [removendo, setRemovendo] = useState<string | null>(null);
@@ -25,7 +26,12 @@ export function AbaBloqueios() {
   const porProfissional = lista.filter((b) => b.recurso_id);
 
   async function remover(b: Bloqueio) {
-    if (!window.confirm(`Remover ${TIPO_BLOQUEIO_ROTULO[b.tipo].toLowerCase()} de ${rotuloPeriodo(b.inicio, b.fim, petshop.fuso)}? Os horários voltam a ser oferecidos.`)) return;
+    const ok = await confirmar({
+      titulo: `Remover ${TIPO_BLOQUEIO_ROTULO[b.tipo].toLowerCase()}?`,
+      texto: `${rotuloPeriodo(b.inicio, b.fim, petshop.fuso)}. Os horários voltam a ser oferecidos.`,
+      confirmar: 'Remover', perigo: true,
+    });
+    if (!ok) return;
     setRemovendo(b.id);
     try {
       dado(await supabase.from('bloqueios').delete().eq('id', b.id));
