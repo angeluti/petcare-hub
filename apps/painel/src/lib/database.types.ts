@@ -3588,6 +3588,7 @@ export type Database = {
         }
         Returns: string
       }
+      caixa_esta_aberto: { Args: { p_petshop: string }; Returns: boolean }
       caixa_fechar: {
         Args: { p_contagem: Json; p_sessao: string }
         Returns: Json

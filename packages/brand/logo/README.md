@@ -14,6 +14,7 @@ Destino no repositório: `packages/brand/logo/`. Cores conforme `packages/brand/
 | `icone-meupet.svg` / `icone-meupet-512.png` | Ícone do app Meu Pet (fundo toalha) |
 | `favicon.svg`, `favicon.ico`, `favicon-16/32.png` | Favicon (versão simplificada, sem bigode e boca) |
 | `apple-touch-icon.png` (180), `icon-192.png`, `icon-512.png` | Ícones de app e manifest, fundo quadrado cheio |
+| `icon-maskable-512.png` | Ícone maskable do manifest (Android): símbolo reduzido para caber no círculo seguro de raio 40%, fundo espuma até a borda |
 | `simbolo-cor-1024.png` | Símbolo em alta, para documentos e redes |
 | `logo-horizontal-{cor,escuro,mono,mono-branco}.svg` | Símbolo + "PetCare Hub", texto em curvas (não depende de fonte) |
 | `logo-horizontal-cor-1200.png` | Logo horizontal em alta, para documentos e redes |
@@ -39,7 +40,8 @@ Os símbolos transparentes usam a cor do fundo previsto no contorno da orelha do
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#1f5fd6">
+<!-- theme-color: cor da superfície do topo em cada tema (site: espuma/#0b1524; painel: #ffffff/#122039, ajustada pelo tema escolhido) -->
+<meta name="theme-color" content="#ffffff">
 ```
 
 `manifest.webmanifest` (painel):
@@ -50,9 +52,10 @@ Os símbolos transparentes usam a cor do fundo previsto no contorno da orelha do
   "short_name": "PetCare Hub",
   "icons": [
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
-  "theme_color": "#1f5fd6",
+  "theme_color": "#ffffff",
   "background_color": "#f3f7f8",
   "display": "standalone"
 }

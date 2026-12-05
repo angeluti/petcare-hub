@@ -91,15 +91,28 @@ salvar("icone-meupet.svg", svg(simbolo(PALETAS["meupet"], com_fundo=True), "Meu 
 fav = salvar("favicon.svg", svg(simbolo(PALETAS["cor"], detalhe="favicon"), TITULO))
 fav_fundo = salvar("_favicon-fundo.svg", svg(simbolo(PALETAS["cor"] | {"fundo": "#f3f7f8"}, detalhe="medio", com_fundo=True, raio_fundo=0), TITULO))
 
+# 3b) Ícone maskable (Android): o sistema recorta o ícone em círculo, gota ou quadrado.
+# Só o círculo central de raio 40% é garantido (área segura). O símbolo ocupa x 8,5–84,
+# y 8,5–88 no viewBox e as orelhas escapam pelo topo; reduzido a MASK_ESCALA e centrado
+# pelo meio da caixa dele, cabe inteiro nesse círculo. Fundo espuma até a borda.
+MASK_ESCALA = 0.78
+MASK_CENTRO = (46.25, 48.25)  # meio da caixa do símbolo (orelhas e stroke incluídos)
+mask = salvar("_maskable.svg", svg(
+    ['<rect width="100" height="100" fill="#f3f7f8"/>',
+     f'<g transform="translate(50 50) scale({MASK_ESCALA}) translate({-MASK_CENTRO[0]} {-MASK_CENTRO[1]})">']
+    + simbolo(PALETAS["cor"] | {"fundo": "#f3f7f8"}, detalhe="medio") + ['</g>'], TITULO))
+
 # 4) PNGs
 png(fav, "favicon-32.png", 32)
 png(fav, "favicon-16.png", 16)
 png(fav_fundo, "apple-touch-icon.png", 180)
 png(fav_fundo, "icon-192.png", 192)
 png(fav_fundo, "icon-512.png", 512)
+png(mask, "icon-maskable-512.png", 512)
 png(os.path.join(OUT, "icone-meupet.svg"), "icone-meupet-512.png", 512)
 png(os.path.join(OUT, "simbolo-cor.svg"), "simbolo-cor-1024.png", 1024)
 subprocess.run(["convert", os.path.join(OUT, "favicon-16.png"), os.path.join(OUT, "favicon-32.png"),
                 os.path.join(OUT, "favicon.ico")], check=True)
 os.remove(fav_fundo)
+os.remove(mask)
 print("ok")

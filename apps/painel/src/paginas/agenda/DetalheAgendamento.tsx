@@ -1,13 +1,14 @@
 // Detalhe de um agendamento: status, remarcar, observações, cancelar, no-show.
 // As transições permitidas espelham private.agendamento_status (o banco recusa as demais).
 import { useMemo, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { usePetshop } from '../../contexto/PetshopAtual';
 import { useHorariosDisponiveis, useRecursos } from '../../lib/consultas';
 import { checkin, checkout, mudarStatus, remarcar, salvarObservacoes } from '../../lib/acoes';
 import { ehConflitoDeHorario, mensagemDeErro } from '../../lib/erros';
 import { PAPEIS_CAIXA, useSituacaoCaixa } from '../../lib/caixa';
+import { supabase, dado } from '../../lib/supabase';
 import { linkWhatsApp, moeda, telefone } from '../../lib/formato';
 import { diaDe, duracaoMin, hora, instante, rotuloDia, rotuloPeriodo, somarMinutos, type Dia } from '../../lib/tempo';
 import { STATUS_ROTULO, TIPO_BLOQUEIO_ROTULO, type AgendamentoLista, type Bloqueio, type StatusAgendamento } from '../../lib/tipos';
@@ -327,20 +328,39 @@ function Checkout(props: {
 // Item 5 das Pendências da Administração: o check-out nunca é bloqueado pelo caixa
 // (arquivo 24). Com o caixa fechado, o pagamento fica "fora de caixa" e entra no próximo
 // caixa aberto; o aviso só deixa isso claro antes de confirmar.
-// caixa_situacao é só de recepção, dono e gerente: para os outros papéis não há aviso.
+// - Recepção, dono e gerente: caixa_situacao (mostra o número do caixa e o atalho para abrir).
+// - Os outros papéis do atendimento (profissional etc.): caixa_esta_aberto, só sim ou não.
+//   Enquanto essa função não existir no banco, a chamada falha e o aviso não aparece.
 function SituacaoCaixaCheckout() {
   const { petshop, tem, temPapel } = usePetshop();
   const fuso = petshop.fuso;
-  const pode = tem('administracao.caixa') && temPapel(...PAPEIS_CAIXA);
-  const q = useSituacaoCaixa(petshop.id, pode);
-  if (!pode || !q.data) return null;
-  if (q.data.aberto && q.data.sessao) {
-    return <p className="nota">Entra no caixa nº {q.data.sessao.numero}, aberto às {hora(q.data.sessao.aberto_em, fuso)}.</p>;
+  const ligado = tem('administracao.caixa');
+  const doCaixa = ligado && temPapel(...PAPEIS_CAIXA);
+  const situacao = useSituacaoCaixa(petshop.id, doCaixa);
+  const aberto = useQuery({
+    queryKey: [petshop.id, 'caixa_esta_aberto'],
+    enabled: ligado && !doCaixa,
+    retry: false,
+    staleTime: 30_000,
+    queryFn: async () => dado<boolean | null>(await supabase.rpc('caixa_esta_aberto', { p_petshop: petshop.id })),
+  });
+
+  if (doCaixa) {
+    if (!situacao.data) return null;
+    if (situacao.data.aberto && situacao.data.sessao) {
+      return <p className="nota">Entra no caixa nº {situacao.data.sessao.numero}, aberto às {hora(situacao.data.sessao.aberto_em, fuso)}.</p>;
+    }
+    return (
+      <p className="alerta">
+        <b>O caixa está fechado.</b> O pet pode ser entregue: o pagamento fica fora de caixa e entra no próximo caixa aberto.{' '}
+        <Link to="/caixa">Abrir o caixa</Link>
+      </p>
+    );
   }
+  if (aberto.data !== false) return null; // aberto, sem caixa no plano ou função ainda não aplicada
   return (
     <p className="alerta">
-      <b>O caixa está fechado.</b> O pet pode ser entregue: o pagamento fica fora de caixa e entra no próximo caixa aberto.{' '}
-      <Link to="/caixa">Abrir o caixa</Link>
+      <b>O caixa está fechado.</b> O pet pode ser entregue: o pagamento fica fora de caixa e entra no próximo caixa aberto. Avise a recepção para abrir o caixa.
     </p>
   );
 }
