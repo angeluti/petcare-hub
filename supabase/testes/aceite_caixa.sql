@@ -11,8 +11,10 @@
 --   K09 fechamento cego: recepção não vê esperado nem diferença; dono vê
 --   K10 reabrir só dono e gerente; novo fechamento guarda as duas contagens
 --   K11 isolamento: outro pet shop não mexe no caixa
+--   K12 caixa_esta_aberto (arquivo 25): profissional sabe só se está aberto; outro pet shop barrado; desligado = null
 -- Esperado do roteiro: dinheiro 120,00 (100 + 20 + 30 + 30 − 50 − 10 − 40 + 40),
 -- pix 65,00 (50 + 15), crédito 45,00.
+-- K12 exige o arquivo 25.
 -- Roda no SQL Editor, no Pet Feliz. Tudo é desfeito no final.
 -- Resultado esperado na última linha: "ACEITE CAIXA OK".
 -- =====================================================================
@@ -182,6 +184,36 @@ begin
     assert ok, 'FALHOU K11: Pata Amiga mexeu no caixa do Pet Feliz';
     assert (select count(*) from public.caixa_sessoes where petshop_id = pf) = 0, 'FALHOU K11: Pata Amiga vê o caixa do Pet Feliz';
     saida := saida || 'OK K11 isolamento entre pet shops'::text;
+    reset role;
+
+    -- ---------------------------------------------------------------- K12 (arquivo 25)
+    -- O caixa do roteiro ficou fechado no K10.
+    perform set_config('request.jwt.claims', json_build_object('sub', u_prof, 'role', 'authenticated')::text, true);
+    set local role authenticated;
+    assert public.caixa_esta_aberto(pf) = false, 'FALHOU K12: profissional com o caixa fechado';
+    reset role;
+    perform set_config('request.jwt.claims', json_build_object('sub', u_rec, 'role', 'authenticated')::text, true);
+    set local role authenticated;
+    perform public.caixa_abrir(pf, 0);
+    reset role;
+    perform set_config('request.jwt.claims', json_build_object('sub', u_prof, 'role', 'authenticated')::text, true);
+    set local role authenticated;
+    assert public.caixa_esta_aberto(pf) = true, 'FALHOU K12: profissional com o caixa aberto';
+    reset role;
+    perform set_config('request.jwt.claims', json_build_object('sub', u_pr, 'role', 'authenticated')::text, true);
+    set local role authenticated;
+    ok := false;
+    begin perform public.caixa_esta_aberto(pf); exception when insufficient_privilege then ok := true; end;
+    assert ok, 'FALHOU K12: outro pet shop consultou o caixa';
+    reset role;
+    perform set_config('request.jwt.claims', '', true);
+    insert into public.petshop_funcionalidades (petshop_id, funcionalidade_codigo, ativo, origem)
+    values (pf, 'administracao.caixa', false, 'bloqueio')
+    on conflict (petshop_id, funcionalidade_codigo) do update set ativo = false;
+    perform set_config('request.jwt.claims', json_build_object('sub', u_prof, 'role', 'authenticated')::text, true);
+    set local role authenticated;
+    assert public.caixa_esta_aberto(pf) is null, 'FALHOU K12: funcionalidade desligada deveria dar null';
+    saida := saida || 'OK K12 caixa_esta_aberto: false/true para o profissional, outro pet shop barrado, desligado = null'::text;
     reset role;
 
     raise exception 'FIM_DO_ACEITE';

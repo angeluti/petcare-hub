@@ -1,7 +1,15 @@
-// Shell do painel: menu lateral (computador) ou barra no topo (celular).
-// O menu vem das funcionalidades ligadas no plano (minhas_funcionalidades) e dos
-// papéis efetivos do usuário (principal + adicionais, por meus_papeis).
-import { useState, type ReactNode } from 'react';
+// Shell do painel: menu lateral (computador) ou gaveta (celular).
+// O que aparece vem das funcionalidades ligadas no plano (minhas_funcionalidades) e dos
+// papéis efetivos do usuário (principal + adicionais, por meus_papeis). Nenhuma regra de
+// plano fixa aqui: a estrutura só diz onde cada item fica.
+//
+// Ordem (storytelling do pet shop):
+//   1. base comum: Agenda e Tutores e pets (servem a Spa, Day Care e Vet);
+//   2. módulos, em grupos que abrem e fecham: Spa, Day Care, Vet, Loja, Administração.
+//      Módulo no plano sem tela própria ainda aparece como "em breve";
+//   3. visão geral: Relatórios e Atendimento humano (bot, add-on dos planos);
+//   4. Configuração.
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { usePetshop } from '../contexto/PetshopAtual';
@@ -12,11 +20,12 @@ import { PAPEL_ROTULO } from '../lib/tipos';
 import {
   EMAIL_COMERCIAL, EMAIL_SUPORTE, WHATSAPP_COMERCIAL, WHATSAPP_SUPORTE, linkEmailEquipe, linkWhatsAppEquipe,
 } from '../config';
+import { ICONES, type NomeIcone } from './Icones';
 import { Logo } from './Logo';
 import { Modal } from './ui';
 
 interface ItemMenu {
-  to: string; rotulo: string; icone: string;
+  to: string; rotulo: string; icone: NomeIcone;
   /** funcionalidades: basta uma ligada */
   exige?: string[];
   soConfig?: boolean;
@@ -24,43 +33,152 @@ interface ItemMenu {
   papeis?: string[];
 }
 
-export const MENU: ItemMenu[] = [
-  { to: '/agenda', rotulo: 'Agenda', icone: '▦', exige: ['spa.agenda'] },
-  { to: '/clientes', rotulo: 'Tutores e pets', icone: '◉', exige: ['spa.agenda'] },
-  { to: '/conversas', rotulo: 'Atendimento humano', icone: '✆', exige: ['spa.bot'] },
-  { to: '/relatorios', rotulo: 'Relatórios', icone: '▤', exige: ['spa.relatorios'], soConfig: true },
-  { to: '/caixa', rotulo: 'Caixa', icone: '▣', exige: ['administracao.caixa'], papeis: ['recepcao'] },
-  { to: '/estoque', rotulo: 'Estoque', icone: '▥', exige: ['administracao.estoque'] },
-  { to: '/compras', rotulo: 'Compras', icone: '▧', exige: ['administracao.compras'] },
-  { to: '/contas', rotulo: 'Contas', icone: '▨', exige: ['administracao.contas_pagar', 'administracao.contas_receber'], soConfig: true },
-  { to: '/configuracao', rotulo: 'Configuração', icone: '⚙', soConfig: true },
+interface Modulo { codigo: string; nome: string; itens: ItemMenu[] }
+
+type Secao = { tipo: 'itens'; itens: ItemMenu[] } | { tipo: 'modulos'; modulos: Modulo[] };
+
+export const ESTRUTURA: Secao[] = [
+  { tipo: 'itens', itens: [
+    { to: '/agenda', rotulo: 'Agenda', icone: 'agenda', exige: ['spa.agenda'] },
+    { to: '/clientes', rotulo: 'Tutores e pets', icone: 'tutores', exige: ['spa.agenda'] },
+  ] },
+  { tipo: 'modulos', modulos: [
+    // Spa, Day Care, Vet e Loja: telas próprias a definir pelo Mapa de Funcionalidades.
+    { codigo: 'spa', nome: 'Spa', itens: [] },
+    { codigo: 'daycare', nome: 'Day Care', itens: [] },
+    { codigo: 'vet', nome: 'Vet', itens: [] },
+    { codigo: 'loja', nome: 'Loja', itens: [] },
+    { codigo: 'administracao', nome: 'Administração', itens: [
+      { to: '/caixa', rotulo: 'Caixa', icone: 'caixa', exige: ['administracao.caixa'], papeis: ['recepcao'] },
+      { to: '/estoque', rotulo: 'Estoque', icone: 'estoque', exige: ['administracao.estoque'] },
+      { to: '/compras', rotulo: 'Compras', icone: 'compras', exige: ['administracao.compras'] },
+      { to: '/contas', rotulo: 'Contas', icone: 'contas', exige: ['administracao.contas_pagar', 'administracao.contas_receber'], soConfig: true },
+    ] },
+  ] },
+  { tipo: 'itens', itens: [
+    { to: '/relatorios', rotulo: 'Relatórios', icone: 'relatorios', exige: ['spa.relatorios'], soConfig: true },
+    { to: '/conversas', rotulo: 'Atendimento humano', icone: 'conversas', exige: ['spa.bot'] },
+  ] },
+  { tipo: 'itens', itens: [
+    { to: '/configuracao', rotulo: 'Configuração', icone: 'configuracao', soConfig: true },
+  ] },
 ];
 
-// Ligadas no plano, mas ainda não construídas no painel: aparecem como "em breve".
-const EM_BREVE: { rotulo: string; exige: string }[] = [
-  { rotulo: 'Hotel e creche', exige: 'daycare.hotel' },
-  { rotulo: 'Prontuário', exige: 'vet.prontuario' },
-];
+type Pode = (i: ItemMenu) => boolean;
 
+function usePodeVer(): Pode {
+  const { tem, podeConfigurar, temPapel } = usePetshop();
+  return podeVerCom(tem, podeConfigurar, temPapel);
+}
+
+function podeVerCom(tem: (c: string) => boolean, podeConfigurar: boolean, temPapel: (...p: string[]) => boolean): Pode {
+  return (i) => (!i.exige || i.exige.some(tem)) && (!i.soConfig || podeConfigurar)
+    && (!i.papeis || podeConfigurar || temPapel(...i.papeis));
+}
+
+/** Itens visíveis na ordem do menu (a rota inicial é o primeiro). */
 export function itensVisiveis(tem: (c: string) => boolean, podeConfigurar: boolean, temPapel: (...p: string[]) => boolean) {
-  return MENU.filter((i) => (!i.exige || i.exige.some(tem)) && (!i.soConfig || podeConfigurar)
-    && (!i.papeis || podeConfigurar || temPapel(...i.papeis)));
+  const pode = podeVerCom(tem, podeConfigurar, temPapel);
+  return ESTRUTURA.flatMap((s) => (s.tipo === 'itens' ? s.itens : s.modulos.flatMap((m) => m.itens))).filter(pode);
+}
+
+// Grupos fechados ficam lembrados no aparelho.
+const CHAVE_FECHADOS = 'petcarehub.menu.fechados';
+function lerFechados(): string[] {
+  try { const v = JSON.parse(localStorage.getItem(CHAVE_FECHADOS) ?? '[]'); return Array.isArray(v) ? v : []; } catch { return []; }
 }
 
 export function Layout() {
-  const { petshop, vinculos, trocar, tem, podeConfigurar, temPapel } = usePetshop();
-  const itens = itensVisiveis(tem, podeConfigurar, temPapel);
-  const breve = EM_BREVE.filter((i) => tem(i.exige));
-  const [contaAberta, setContaAberta] = useState(false);
+  const { petshop, vinculos, trocar, funcionalidades } = usePetshop();
+  const pode = usePodeVer();
+  const { pathname, search } = useLocation();
+  const [gaveta, setGaveta] = useState(false);
+  const [fechados, setFechados] = useState<string[]>(lerFechados);
+  const botaoMenu = useRef<HTMLButtonElement>(null);
+  const botaoFechar = useRef<HTMLButtonElement>(null);
+
+  const noPlano = (modulo: string) => [...funcionalidades].some((c) => c.startsWith(`${modulo}.`));
+  const ativo = (i: ItemMenu) => pathname === i.to || pathname.startsWith(`${i.to}/`);
+
+  function alternar(codigo: string) {
+    setFechados((f) => {
+      const n = f.includes(codigo) ? f.filter((c) => c !== codigo) : [...f, codigo];
+      try { localStorage.setItem(CHAVE_FECHADOS, JSON.stringify(n)); } catch { /* sem armazenamento: vale nesta aba */ }
+      return n;
+    });
+  }
+
+  // Entrar numa tela de um grupo fechado (link, atalho, rota inicial) abre o grupo.
+  useEffect(() => {
+    for (const s of ESTRUTURA) {
+      if (s.tipo !== 'modulos') continue;
+      const m = s.modulos.find((x) => x.itens.some(ativo));
+      if (m && fechados.includes(m.codigo)) alternar(m.codigo);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname]);
+
+  // Gaveta (celular): fecha ao navegar e com Esc; trava a rolagem da página por trás.
+  useEffect(() => { setGaveta(false); }, [pathname, search]);
+  useEffect(() => {
+    if (!gaveta) return;
+    const tecla = (e: KeyboardEvent) => { if (e.key === 'Escape') setGaveta(false); };
+    document.addEventListener('keydown', tecla);
+    document.body.classList.add('gaveta-aberta');
+    botaoFechar.current?.focus();
+    return () => {
+      document.removeEventListener('keydown', tecla);
+      document.body.classList.remove('gaveta-aberta');
+      botaoMenu.current?.focus();
+    };
+  }, [gaveta]);
+
+  // Seções visíveis; o divisor só entra entre seções que têm conteúdo.
+  const secoes = ESTRUTURA.map((s, n) => {
+    if (s.tipo === 'itens') {
+      const itens = s.itens.filter(pode);
+      return itens.length ? <MenuItens key={n} itens={itens} /> : null;
+    }
+    const grupos = s.modulos.filter((m) => noPlano(m.codigo));
+    if (!grupos.length) return null;
+    return (
+      <div key={n} className="menu-modulos">
+        {grupos.map((m) => (
+          <GrupoModulo key={m.codigo} modulo={m} itens={m.itens.filter(pode)}
+                       aberto={!fechados.includes(m.codigo)} aoAlternar={() => alternar(m.codigo)} />
+        ))}
+      </div>
+    );
+  }).filter(Boolean);
+
+  const nomePetshop = (
+    <div className="petshop-nome">
+      {petshop.logo_url && <img src={petshop.logo_url} alt="" width={28} height={28} />}
+      <span>{petshop.nome}</span>
+    </div>
+  );
 
   return (
-    <div className="app">
-      <aside className="lateral">
-        {/* Computador: logo horizontal. Celular (barra no topo): só o símbolo. */}
-        <NavLink to="/" className="marca" aria-label="PetCare Hub, início">
-          <Logo tipo="horizontal" altura={40} className="marca-horizontal" />
-          <Logo tipo="simbolo" altura={32} className="marca-simbolo" />
-        </NavLink>
+    <div className={gaveta ? 'app gaveta-aberta' : 'app'}>
+      {/* Celular: barra do topo com o botão da gaveta. No computador fica escondida. */}
+      <header className="topo-celular">
+        <button ref={botaoMenu} className="btn-icone topo-menu" onClick={() => setGaveta(true)}
+                aria-label="Abrir menu" aria-expanded={gaveta} aria-controls="menu-lateral">{ICONES.menu}</button>
+        <NavLink to="/" className="marca" aria-label="PetCare Hub, início"><Logo tipo="simbolo" altura={28} /></NavLink>
+        {nomePetshop}
+      </header>
+
+      <div className="gaveta-fundo" onClick={() => setGaveta(false)} aria-hidden />
+
+      <aside id="menu-lateral" className="lateral" aria-label="Menu">
+        <div className="lateral-topo">
+          <NavLink to="/" className="marca" aria-label="PetCare Hub, início">
+            <Logo tipo="horizontal" altura={40} />
+          </NavLink>
+          <button ref={botaoFechar} className="btn-icone gaveta-fechar" onClick={() => setGaveta(false)} aria-label="Fechar menu">
+            {ICONES.fechar}
+          </button>
+        </div>
 
         {vinculos.length > 1 ? (
           <select className="seletor-petshop" value={petshop.id} onChange={(e) => trocar(e.target.value)} aria-label="Pet shop">
@@ -68,44 +186,62 @@ export function Layout() {
               <option key={v.petshop.id} value={v.petshop.id}>{v.petshop.nome}</option>
             ))}
           </select>
-        ) : (
-          <div className="petshop-nome">
-            {petshop.logo_url && <img src={petshop.logo_url} alt="" width={28} height={28} />}
-            <span>{petshop.nome}</span>
-          </div>
-        )}
-
-        {/* Celular: plano, suporte, tema e sair ficam no botão "Conta". */}
-        <button className="btn conta-celular" onClick={() => setContaAberta(true)} aria-haspopup="dialog">Conta</button>
+        ) : nomePetshop}
 
         <nav className="menu">
-          {itens.map((i) => (
-            <NavLink key={i.to} to={i.to} className={({ isActive }) => (isActive ? 'menu-item ativo' : 'menu-item')}>
-              <span className="menu-icone" aria-hidden>{i.icone}</span>
-              {i.rotulo}
-            </NavLink>
+          {secoes.map((s, n) => (
+            <div key={n} className="menu-secao">{s}</div>
           ))}
         </nav>
-
-        {breve.length > 0 && (
-          <div className="menu-breve">
-            <span className="menu-breve-titulo">No seu plano · em breve</span>
-            {breve.map((i) => <span key={i.exige} className="menu-breve-item">{i.rotulo}</span>)}
-          </div>
-        )}
 
         <div className="conta-lateral">
           <PainelConta />
         </div>
       </aside>
 
-      <Modal titulo="Sua conta" aberto={contaAberta} aoFechar={() => setContaAberta(false)}>
-        <div className="conta-modal"><PainelConta /></div>
-      </Modal>
-
       <main className="conteudo">
         <Outlet />
       </main>
+    </div>
+  );
+}
+
+function MenuItens({ itens }: { itens: ItemMenu[] }) {
+  return (
+    <>
+      {itens.map((i) => (
+        <NavLink key={i.to} to={i.to} className={({ isActive }) => (isActive ? 'menu-item ativo' : 'menu-item')}>
+          <span className="menu-icone">{ICONES[i.icone]}</span>
+          {i.rotulo}
+        </NavLink>
+      ))}
+    </>
+  );
+}
+
+function GrupoModulo(props: { modulo: Modulo; itens: ItemMenu[]; aberto: boolean; aoAlternar: () => void }) {
+  const { modulo, itens } = props;
+  // No plano, mas sem tela no painel ainda (ou nenhuma para este papel): só o título, "em breve".
+  if (!itens.length) {
+    const construido = modulo.itens.length > 0;
+    if (construido) return null; // o módulo tem telas, mas nenhuma para este papel
+    return (
+      <div className="menu-grupo breve">
+        <span className="menu-grupo-titulo">{modulo.nome}</span>
+        <span className="menu-breve-tag">em breve</span>
+      </div>
+    );
+  }
+  const id = `grupo-${modulo.codigo}`;
+  return (
+    <div className="menu-grupo">
+      <button className="menu-grupo-titulo" aria-expanded={props.aberto} aria-controls={id} onClick={props.aoAlternar}>
+        <span>{modulo.nome}</span>
+        <span className="menu-grupo-seta">{ICONES.seta}</span>
+      </button>
+      <div id={id} className="menu-grupo-itens" hidden={!props.aberto}>
+        <MenuItens itens={itens} />
+      </div>
     </div>
   );
 }
@@ -168,19 +304,9 @@ function PainelConta() {
   );
 }
 
-// Ícones em SVG (currentColor): os glifos ☀ ◐ ☾ variam conforme a fonte do aparelho.
-const svg = (d: ReactNode) => (
-  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{d}</svg>
-);
-const ICONE_TEMA: Record<Tema, ReactNode> = {
-  claro: svg(<><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></>),
-  sistema: svg(<><circle cx="12" cy="12" r="9" /><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" /></>),
-  escuro: svg(<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />),
-};
-
 function SeletorTema() {
   const { tema, mudar } = useTema();
-  const opcoes: [Tema, ReactNode, string][] = [['claro', ICONE_TEMA.claro, 'Claro'], ['sistema', ICONE_TEMA.sistema, 'Sistema'], ['escuro', ICONE_TEMA.escuro, 'Escuro']];
+  const opcoes: [Tema, ReactNode, string][] = [['claro', ICONES.temaClaro, 'Claro'], ['sistema', ICONES.temaSistema, 'Sistema'], ['escuro', ICONES.temaEscuro, 'Escuro']];
   const escolhido = opcoes.find(([v]) => v === tema)![2];
   return (
     <div className="conta-tema">
