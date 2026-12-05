@@ -133,6 +133,8 @@ button.menu-grupo-titulo:hover { color: var(--tinta); }
 .menu-grupo-seta { display: grid; transition: transform .15s ease; }
 .menu-grupo-titulo[aria-expanded="true"] .menu-grupo-seta { transform: rotate(90deg); }
 .menu-grupo-itens { display: grid; gap: 2px; }
+/* O atributo hidden perde para qualquer display do CSS: sem esta regra o grupo não recolhe. */
+[hidden] { display: none !important; }
 .menu-grupo.breve { display: flex; align-items: center; justify-content: space-between; padding-right: 8px; }
 .menu-grupo.breve .menu-grupo-titulo { cursor: default; width: auto; }
 .menu-breve-tag { font-size: 11px; color: var(--mudo); border: 1px dashed var(--linha); border-radius: 99px; padding: 1px 8px; }
