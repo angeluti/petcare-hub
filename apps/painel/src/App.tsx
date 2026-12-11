@@ -12,6 +12,7 @@ import { Estoque } from './paginas/Estoque';
 import { Compras } from './paginas/Compras';
 import { Contas } from './paginas/Contas';
 import { Caixa } from './paginas/Caixa';
+import { Padroes } from './paginas/Padroes';
 
 export function App() {
   const { sessao, carregando, definindoSenha } = useSessao();
@@ -34,7 +35,7 @@ export function App() {
 }
 
 function Rotas() {
-  const { tem, podeConfigurar, temPapel } = usePetshop();
+  const { tem, podeConfigurar, temPapel, papel } = usePetshop();
   const inicial = itensVisiveis(tem, podeConfigurar, temPapel)[0]?.to;
   if (!inicial) {
     return (
@@ -58,6 +59,8 @@ function Rotas() {
         {tem('administracao.compras') && <Route path="/compras" element={<Compras />} />}
         {(tem('administracao.contas_pagar') || tem('administracao.contas_receber')) && <Route path="/contas" element={<Contas />} />}
         {podeConfigurar && <Route path="/configuracao" element={<Configuracao />} />}
+        {/* Catálogo de padrões: só a equipe Harpia (super admin), fora do menu */}
+        {papel === 'super_admin' && <Route path="/padroes" element={<Padroes />} />}
         <Route path="*" element={<Navigate to={inicial} replace />} />
       </Route>
     </Routes>
