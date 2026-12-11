@@ -96,7 +96,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 
 /* Estrutura */
 .app { display: grid; grid-template-columns: 232px 1fr; min-height: 100%; }
-.lateral { background: var(--superficie); border-right: 1px solid var(--linha); padding: 18px 14px; display: flex; flex-direction: column; gap: 14px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+.lateral { background: var(--superficie); border-right: 1px solid var(--linha); padding: 16px 14px 14px; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; height: 100dvh; overflow: hidden; }
 /* Logo: arquivos do pacote de marca, sem alteração. Área de proteção >= 1/4 do símbolo.
    Componentes/Logo.tsx põe a versão -cor e a -escuro; aqui aparece só a do tema. */
 .marca { display: inline-flex; align-items: center; padding: 6px 4px; border-radius: 8px; }
@@ -111,14 +111,27 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 }
 .marca-login { display: grid; justify-items: center; gap: 6px; padding: 8px 0 4px; }
 .marca-sub { font-size: 11px; color: var(--mudo); text-transform: uppercase; letter-spacing: .06em; }
-.petshop-nome { font-weight: 600; padding: 8px 10px; background: var(--superficie-2); border-radius: 8px; }
 /* Menu: seções separadas por linha; módulos em grupos que abrem e fecham */
+.lateral-cabeca { display: grid; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--linha); flex: none; }
 .lateral-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+/* Marca do pet shop: retângulo, a logo inteira (contain); sem logo, o nome em Young Serif */
+.marca-petshop { flex: 1 1 auto; min-width: 0; height: 88px; display: flex; align-items: center; justify-content: center; border-radius: 10px; text-decoration: none; color: var(--tinta); }
+/* height 100% + contain: a logo ocupa a altura e nunca passa da largura; cantos suaves para logo com fundo próprio */
+.marca-petshop img { height: 100%; width: auto; max-width: 100%; object-fit: contain; display: block; border-radius: 8px; }
+.marca-petshop-nome { font-family: var(--fonte-display); font-size: 22px; line-height: 1.15; text-align: center;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.marca-petshop.pequena { height: 44px; flex: 0 1 auto; max-width: 200px; justify-content: flex-start; }
+.marca-petshop.pequena img { border-radius: 4px; }
+.marca-petshop.pequena .marca-petshop-nome { font-size: 17px; -webkit-line-clamp: 1; text-align: left; }
+/* Telas baixas: a marca encolhe para sobrar menu */
+
+@media (max-height: 640px) { .marca-petshop:not(.pequena) { height: 48px; } }
 .gaveta-fechar, .topo-celular, .gaveta-fundo { display: none; }
-.menu { display: grid; gap: 0; }
-.menu-secao { display: grid; gap: 2px; padding: 8px 0; }
+.menu { display: block; flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  margin: 0 -6px; padding: 8px 6px; }
+.menu-secao { padding: 8px 0; }
+.menu-secao { display: grid; gap: 2px; }
 .menu-secao + .menu-secao { border-top: 1px solid var(--linha); }
-.menu-secao:first-child { padding-top: 0; }
 .menu-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; color: var(--tinta); text-decoration: none; }
 .menu-item:hover { background: var(--superficie-2); }
 .menu-item.ativo { background: var(--acento-suave); color: var(--acento); font-weight: 600; }
@@ -139,23 +152,22 @@ button.menu-grupo-titulo:hover { color: var(--tinta); }
 .menu-grupo.breve .menu-grupo-titulo { cursor: default; width: auto; }
 .menu-breve-tag { font-size: 11px; color: var(--mudo); border: 1px dashed var(--linha); border-radius: 99px; padding: 1px 8px; }
 @media (prefers-reduced-motion: reduce) { .menu-grupo-seta { transition: none; } }
-/* Conta: plano, suporte, tema e usuário (rodapé da lateral e da gaveta) */
-.conta-lateral { margin-top: auto; border-top: 1px solid var(--linha); padding-top: 12px; }
-.conta { display: grid; gap: 10px; }
-.conta-rotulo { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--mudo); }
-.conta-plano { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
-.conta-plano .conta-rotulo { flex-basis: 100%; }
-.conta-plano .btn-link { padding-left: 0; font-size: 13px; }
-.conta-ajuda { justify-content: flex-start; }
-.conta-ajuda span { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; border: 1px solid currentColor; font-size: 11px; font-weight: 700; }
-.conta-tema { display: grid; gap: 4px; }
+/* Usuário e tema (cabeça da lateral); marca PetCare Hub, plano e suporte (rodapé fixo) */
+.usuario { display: grid; gap: 1px; font-size: 13px; }
+.usuario-linha { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.usuario-nome { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.usuario-sair { padding: 0; font-size: 13px; flex: none; }
+.usuario-detalhe { color: var(--mudo); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .segmentado.tema { display: flex; }
 .segmentado.tema button { flex: 1 1 0; min-width: 0; padding: 6px 2px; line-height: 0; display: grid; place-items: center; }
-.conta-tema .conta-rotulo b { color: var(--tinta); font-weight: 600; text-transform: none; letter-spacing: 0; }
-.usuario { display: grid; gap: 2px; font-size: 12px; }
-.usuario-email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.usuario-papel { color: var(--mudo); }
-.usuario .btn-link { justify-self: start; padding-left: 0; }
+.lateral-rodape { flex: none; border-top: 1px solid var(--linha); padding-top: 12px; }
+.conta { display: grid; gap: 8px; }
+.rodape-marca { justify-self: start; }
+.conta-plano { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 8px; font-size: 13px; color: var(--mudo); }
+.conta-plano b { color: var(--tinta); }
+.conta-plano .btn-link { padding: 0; font-size: 13px; }
+.conta-ajuda { justify-content: flex-start; }
+.conta-ajuda span { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; border: 1px solid currentColor; font-size: 11px; font-weight: 700; }
 .contato-equipe { display: grid; gap: 12px; }
 .contato-equipe p { margin: 0; }
 .confirmacao-texto { margin: 0; }
@@ -353,11 +365,8 @@ body.gaveta-aberta { overflow: hidden; }
   .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
   .topo-celular { display: flex; align-items: center; gap: 8px; position: sticky; top: 0; z-index: 20;
     padding: 8px 12px; background: var(--superficie); border-bottom: 1px solid var(--linha); }
-  .topo-celular .marca { padding: 2px; }
-  .topo-celular .petshop-nome { flex: 1 1 0; min-width: 0; background: none; padding: 0 4px; }
-  .petshop-nome span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .topo-menu { width: 40px; height: 40px; display: grid; place-items: center; }
-  .lateral { position: fixed; inset: 0 auto 0 0; z-index: 40; width: min(86vw, 320px); height: 100dvh;
+  .lateral { position: fixed; inset: 0 auto 0 0; z-index: 40; width: min(86vw, 320px); height: 100dvh; padding-top: 12px;
     border-right: 1px solid var(--linha); box-shadow: 0 0 40px rgba(0, 0, 0, .18);
     transform: translateX(-100%); visibility: hidden; transition: transform .2s ease, visibility 0s linear .2s; }
   .app.gaveta-aberta .lateral { transform: none; visibility: visible; transition: transform .2s ease; }
@@ -373,9 +382,16 @@ body.gaveta-aberta { overflow: hidden; }
   .horario-dia { grid-template-columns: 1fr; }
 }
 
+/* Notebook (~768 px de altura): compacta para o menu inteiro caber sem rolar */
+@media (max-height: 820px) and (min-width: 821px) {
+  .lateral { padding-top: 12px; }
+  .marca-petshop:not(.pequena) { height: 64px; }
+  .lateral-cabeca { gap: 10px; }
+  .menu { padding-block: 4px; }
+  .menu-item { padding-block: 7px; }
+  .conta { gap: 6px; }
+}
 /* ---------- Rodada 4: dados do pet shop, bloqueios, convite ---------- */
-.petshop-nome { display: flex; align-items: center; gap: 8px; }
-.petshop-nome img { width: 28px; height: 28px; border-radius: 6px; object-fit: cover; flex: none; background: var(--superficie); }
 
 /* Bloqueio na grade do dia: hachura com rótulo, acima das linhas e abaixo dos agendamentos */
 .bloqueio {
@@ -407,10 +423,10 @@ body.gaveta-aberta { overflow: hidden; }
 /* Dados do pet shop */
 .logo-petshop { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
 .logo-petshop-previa {
-  width: 96px; height: 96px; border-radius: 12px; border: 1px solid var(--linha); background: var(--superficie);
+  width: 204px; height: 88px; border-radius: 12px; border: 1px solid var(--linha); background: var(--superficie); padding: 6px;
   display: grid; place-items: center; overflow: hidden; font-size: 12px;
 }
-.logo-petshop-previa img { width: 100%; height: 100%; object-fit: cover; }
+.logo-petshop-previa img { max-width: 100%; max-height: 100%; object-fit: contain; } /* como aparece no menu */
 .logo-petshop-acoes { display: grid; gap: 6px; justify-items: start; }
 .somente-leitura { border-top: 1px solid var(--linha); padding-top: 14px; display: grid; gap: 8px; }
 .somente-leitura h3 { margin: 0; }

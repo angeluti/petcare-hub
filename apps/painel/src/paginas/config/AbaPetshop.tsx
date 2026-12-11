@@ -127,7 +127,7 @@ export function AbaPetshop() {
             {enviando ? 'Enviando…' : logo ? 'Trocar logo' : 'Enviar logo'}
           </button>
           {logo && <button className="btn-link" disabled={enviando} onClick={removerLogo}>remover</button>}
-          <span className="campo-dica">PNG, JPG ou WebP, até 1 MB. De preferência quadrada, com fundo.</span>
+          <span className="campo-dica">PNG, JPG ou WebP, até 1 MB. Prefira a logo horizontal (mais larga que alta) e com fundo transparente: ela abre o menu do painel, nos temas claro e escuro.</span>
         </div>
       </div>
 

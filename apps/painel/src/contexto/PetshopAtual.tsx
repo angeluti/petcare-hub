@@ -11,12 +11,14 @@ import { useSessao } from './Sessao';
 const CAMPOS_PETSHOP =
   'id, nome, fuso, plano_codigo, modo_capacidade, intervalo_slot_min, antecedencia_min_minutos, antecedencia_max_dias, cancelamento_min_horas, endereco, telefone_contato, logo_url, slug, telefone_wp, ativo';
 
-interface Vinculo { petshop: Petshop; papel: Papel }
+interface Vinculo { petshop: Petshop; papel: Papel; /** petshop_membros.nome (vazio para a Harpia) */ nome: string | null }
 
 interface PetshopCtx {
   petshop: Petshop;
   /** papel principal (petshop_membros.papel): o que aparece como rótulo */
   papel: Papel;
+  /** nome do usuário neste pet shop (petshop_membros.nome); null se não preenchido */
+  nomeUsuario: string | null;
   /** papéis efetivos: principal + papeis_adicionais (os mesmos que a RLS considera) */
   papeis: string[];
   /** true se algum papel efetivo está na lista */
@@ -46,18 +48,18 @@ async function carregarVinculos(userId: string): Promise<Vinculo[]> {
   );
   if (harpia.some((h) => h.papel === 'super_admin')) {
     const todos = dado<Petshop[]>(await supabase.from('petshops').select(CAMPOS_PETSHOP).order('nome'));
-    return todos.map((p) => ({ petshop: p, papel: 'super_admin' as Papel }));
+    return todos.map((p) => ({ petshop: p, papel: 'super_admin' as Papel, nome: null }));
   }
-  const membros = dado<{ papel: Papel; petshops: Petshop | null }[]>(
+  const membros = dado<{ papel: Papel; nome: string | null; petshops: Petshop | null }[]>(
     await supabase
       .from('petshop_membros')
-      .select(`papel, petshops ( ${CAMPOS_PETSHOP} )`)
+      .select(`papel, nome, petshops ( ${CAMPOS_PETSHOP} )`)
       .eq('user_id', userId)
       .eq('ativo', true),
   );
   return membros
     .filter((m) => m.petshops)
-    .map((m) => ({ petshop: m.petshops as Petshop, papel: m.papel }))
+    .map((m) => ({ petshop: m.petshops as Petshop, papel: m.papel, nome: m.nome?.trim() || null }))
     .sort((a, b) => a.petshop.nome.localeCompare(b.petshop.nome));
 }
 
@@ -102,6 +104,7 @@ export function PetshopProvider({ children }: { children: ReactNode }) {
     return {
       petshop: atual.petshop,
       papel: atual.papel,
+      nomeUsuario: atual.nome,
       papeis,
       temPapel,
       vinculos,

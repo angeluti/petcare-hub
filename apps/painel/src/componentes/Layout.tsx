@@ -151,42 +151,42 @@ export function Layout() {
     );
   }).filter(Boolean);
 
-  const nomePetshop = (
-    <div className="petshop-nome">
-      {petshop.logo_url && <img src={petshop.logo_url} alt="" width={28} height={28} />}
-      <span>{petshop.nome}</span>
-    </div>
-  );
 
   return (
     <div className={gaveta ? 'app gaveta-aberta' : 'app'}>
-      {/* Celular: barra do topo com o botão da gaveta. No computador fica escondida. */}
+      {/* Celular: barra do topo com o botão da gaveta e a marca do pet shop. No computador fica escondida. */}
       <header className="topo-celular">
         <button ref={botaoMenu} className="btn-icone topo-menu" onClick={() => setGaveta(true)}
                 aria-label="Abrir menu" aria-expanded={gaveta} aria-controls="menu-lateral">{ICONES.menu}</button>
-        <NavLink to="/" className="marca" aria-label="PetCare Hub, início"><Logo tipo="simbolo" altura={28} /></NavLink>
-        {nomePetshop}
+        <NavLink to="/" className="marca-petshop pequena" aria-label={`${petshop.nome}, início`}>
+          <MarcaPetshop nome={petshop.nome} logo={petshop.logo_url} />
+        </NavLink>
       </header>
 
       <div className="gaveta-fundo" onClick={() => setGaveta(false)} aria-hidden />
 
+      {/* Três faixas: cabeça e rodapé fixos; só o menu rola entre eles (telas baixas e gaveta). */}
       <aside id="menu-lateral" className="lateral" aria-label="Menu">
-        <div className="lateral-topo">
-          <NavLink to="/" className="marca" aria-label="PetCare Hub, início">
-            <Logo tipo="horizontal" altura={40} />
-          </NavLink>
-          <button ref={botaoFechar} className="btn-icone gaveta-fechar" onClick={() => setGaveta(false)} aria-label="Fechar menu">
-            {ICONES.fechar}
-          </button>
+        <div className="lateral-cabeca">
+          <div className="lateral-topo">
+            {/* O pet shop abre o menu: o cliente é a peça principal; o PetCare Hub fica no rodapé. */}
+            <NavLink to="/" className="marca-petshop" aria-label={`${petshop.nome}, início`}>
+              <MarcaPetshop nome={petshop.nome} logo={petshop.logo_url} />
+            </NavLink>
+            <button ref={botaoFechar} className="btn-icone gaveta-fechar" onClick={() => setGaveta(false)} aria-label="Fechar menu">
+              {ICONES.fechar}
+            </button>
+          </div>
+          {vinculos.length > 1 && (
+            <select className="seletor-petshop" value={petshop.id} onChange={(e) => trocar(e.target.value)} aria-label="Pet shop">
+              {vinculos.map((v) => (
+                <option key={v.petshop.id} value={v.petshop.id}>{v.petshop.nome}</option>
+              ))}
+            </select>
+          )}
+          <Usuario />
+          <SeletorTema />
         </div>
-
-        {vinculos.length > 1 ? (
-          <select className="seletor-petshop" value={petshop.id} onChange={(e) => trocar(e.target.value)} aria-label="Pet shop">
-            {vinculos.map((v) => (
-              <option key={v.petshop.id} value={v.petshop.id}>{v.petshop.nome}</option>
-            ))}
-          </select>
-        ) : nomePetshop}
 
         <nav className="menu">
           {secoes.map((s, n) => (
@@ -194,8 +194,8 @@ export function Layout() {
           ))}
         </nav>
 
-        <div className="conta-lateral">
-          <PainelConta />
+        <div className="lateral-rodape">
+          <RodapeConta />
         </div>
       </aside>
 
@@ -204,6 +204,13 @@ export function Layout() {
       </main>
     </div>
   );
+}
+
+/** Logo do pet shop num retângulo (a imagem inteira, sem cortar); sem logo, o nome em Young Serif. */
+function MarcaPetshop({ nome, logo }: { nome: string; logo: string | null }) {
+  return logo
+    ? <img src={logo} alt={nome} />
+    : <span className="marca-petshop-nome">{nome}</span>;
 }
 
 function MenuItens({ itens }: { itens: ItemMenu[] }) {
@@ -257,9 +264,36 @@ function usePlanos() {
   });
 }
 
-function PainelConta() {
-  const { petshop, papel, papeis, temPapel } = usePetshop();
-  const { sessao, sair } = useSessao();
+function useRotuloUsuario() {
+  const { papel, papeis, nomeUsuario } = usePetshop();
+  const { sessao } = useSessao();
+  const email = sessao?.user.email ?? '';
+  const rotuloPapeis = papel === 'super_admin'
+    ? PAPEL_ROTULO.super_admin
+    : [papel, ...papeis.filter((p) => p !== papel)].map((p) => PAPEL_ROTULO[p] ?? p).join(' · ');
+  return { nome: nomeUsuario, email, rotuloPapeis };
+}
+
+/** Quem está logado: nome e Sair; papel e e-mail na segunda linha (cortado, completo no title). */
+function Usuario() {
+  const { sair } = useSessao();
+  const { nome, email, rotuloPapeis } = useRotuloUsuario();
+  const detalhe = nome ? `${rotuloPapeis} · ${email}` : rotuloPapeis;
+  return (
+    <div className="usuario">
+      <div className="usuario-linha">
+        <b className="usuario-nome" title={nome ?? email}>{nome ?? email}</b>
+        <button className="btn-link usuario-sair" onClick={sair}>Sair</button>
+      </div>
+      <span className="usuario-detalhe" title={detalhe}>{detalhe}</span>
+    </div>
+  );
+}
+
+/** Rodapé do menu: marca PetCare Hub, plano (com upgrade para dono e gerente) e suporte. */
+function RodapeConta() {
+  const { petshop, papel, temPapel } = usePetshop();
+  const { email } = useRotuloUsuario();
   const { pathname } = useLocation();
   const [modal, setModal] = useState<null | 'suporte' | 'plano'>(null);
   const planos = usePlanos().data ?? [];
@@ -267,32 +301,18 @@ function PainelConta() {
   const atual = planos.find((p) => p.codigo === petshop.plano_codigo);
   // Só planos à venda e acima do atual. Sem preço na tela: os valores ainda são sugestão.
   const acima = atual ? planos.filter((p) => p.ativo && p.ordem > atual.ordem) : [];
-  const ehHarpia = papel === 'super_admin';
-  const podeUpgrade = !ehHarpia && temPapel('dono', 'gerente') && acima.length > 0;
-  const email = sessao?.user.email ?? '';
-  const rotuloPapeis = ehHarpia
-    ? PAPEL_ROTULO.super_admin
-    : [papel, ...papeis.filter((p) => p !== papel)].map((p) => PAPEL_ROTULO[p] ?? p).join(' · ');
+  const podeUpgrade = papel !== 'super_admin' && temPapel('dono', 'gerente') && acima.length > 0;
 
   return (
     <div className="conta">
+      <Logo tipo="horizontal" altura={28} className="rodape-marca" />
       <div className="conta-plano">
-        <span className="conta-rotulo">Plano</span>
-        <b>{atual?.nome ?? petshop.plano_codigo}</b>
+        <span>Plano <b>{atual?.nome ?? petshop.plano_codigo}</b></span>
         {podeUpgrade && <button className="btn-link" onClick={() => setModal('plano')}>Fazer upgrade</button>}
       </div>
-
       <button className="btn conta-ajuda" onClick={() => setModal('suporte')}>
         <span aria-hidden>?</span> Ajuda e suporte
       </button>
-
-      <SeletorTema />
-
-      <div className="usuario">
-        <span className="usuario-email" title={email}>{email}</span>
-        <span className="usuario-papel">{rotuloPapeis}</span>
-        <button className="btn-link" onClick={sair}>Sair</button>
-      </div>
 
       <Modal titulo="Ajuda e suporte" aberto={modal === 'suporte'} aoFechar={() => setModal(null)}>
         <Suporte petshop={petshop.nome} slug={petshop.slug} email={email} tela={pathname} />
@@ -307,11 +327,9 @@ function PainelConta() {
 function SeletorTema() {
   const { tema, mudar } = useTema();
   const opcoes: [Tema, ReactNode, string][] = [['claro', ICONES.temaClaro, 'Claro'], ['sistema', ICONES.temaSistema, 'Sistema'], ['escuro', ICONES.temaEscuro, 'Escuro']];
-  const escolhido = opcoes.find(([v]) => v === tema)![2];
   return (
     <div className="conta-tema">
-      <span className="conta-rotulo" id="rotulo-tema">Tema · <b>{escolhido}</b></span>
-      <div className="segmentado pequeno tema" role="radiogroup" aria-labelledby="rotulo-tema">
+      <div className="segmentado pequeno tema" role="radiogroup" aria-label="Tema">
         {opcoes.map(([v, icone, rotulo]) => (
           <button key={v} role="radio" aria-checked={tema === v} aria-label={rotulo} className={tema === v ? 'ativo' : ''}
                   title={v === 'sistema' ? 'Seguir o tema do aparelho' : `Tema ${rotulo.toLowerCase()}`} onClick={() => mudar(v)}>
