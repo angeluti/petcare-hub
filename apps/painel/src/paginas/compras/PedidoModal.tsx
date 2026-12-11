@@ -11,7 +11,7 @@ import {
   incluirItemPedido, quantidadeInvalida, removerItemPedido, useRecebimentos, type ItemPedido, type Pedido,
 } from '../../lib/compras';
 import { moeda } from '../../lib/formato';
-import { Campo, Modal, useAvisos } from '../../componentes/ui';
+import { Campo, EntradaMoeda, Modal, useAvisos } from '../../componentes/ui';
 import { dataDe, pendente, totalPrevisto, valorItem } from './comum';
 
 export function PedidoModal(props: {
@@ -282,7 +282,7 @@ function ItensPedido(props: {
               <input inputMode={produto?.unidade_base === 'un' ? 'numeric' : 'decimal'} value={qtdTxt} onChange={(e) => setQtdTxt(e.target.value)} />
             </Campo>
             <Campo rotulo="Custo por embalagem (opcional)" dica="Sugestão: custo médio atual">
-              <input inputMode="decimal" value={custoTxt} onChange={(e) => setCustoTxt(e.target.value)} placeholder="0,00" />
+              <EntradaMoeda valor={lerNumero(custoTxt)} aoMudar={(v) => setCustoTxt(escreverNumero(v))} />
             </Campo>
           </div>
           <div className="acoes-linha"><button className="btn" disabled={props.ocupado} onClick={incluir}>Incluir item</button></div>
@@ -327,8 +327,8 @@ function LinhaItem(props: {
         <>
           <td className="num"><input className="adm-num" inputMode="decimal" value={qtdTxt} aria-label={`Quantidade de ${nome}`}
                                      onChange={(e) => setQtdTxt(e.target.value)} onBlur={salvar} /></td>
-          <td className="num"><input className="adm-num" inputMode="decimal" value={custoTxt} aria-label={`Custo de ${nome}`}
-                                     onChange={(e) => setCustoTxt(e.target.value)} onBlur={salvar} /></td>
+          <td className="num"><EntradaMoeda className="adm-num" rotuloAcessivel={`Custo de ${nome}`} aoSair={salvar}
+                                            valor={lerNumero(custoTxt)} aoMudar={(v) => setCustoTxt(escreverNumero(v))} /></td>
         </>
       ) : (
         <>

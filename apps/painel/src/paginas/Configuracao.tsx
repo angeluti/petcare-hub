@@ -5,10 +5,10 @@ import { usePetshop } from '../contexto/PetshopAtual';
 import { useBotConfig, useHorariosFuncionamento, useRecursos, useServicos } from '../lib/consultas';
 import { supabase, dado } from '../lib/supabase';
 import { mensagemDeErro } from '../lib/erros';
-import { PORTES, celularValido, moeda, normalizarTelefone, telefone } from '../lib/formato';
+import { PORTES, celularValido, moeda, normalizarTelefone, numeroDeTexto, telefone, textoDeNumero } from '../lib/formato';
 import { DIAS_SEMANA } from '../lib/tempo';
 import type { HorarioFuncionamento, Recurso, Servico } from '../lib/tipos';
-import { Abas, Campo, Carregando, useAba, useAvisos } from '../componentes/ui';
+import { Abas, Campo, CampoTelefone, Carregando, EntradaMoeda, useAba, useAvisos } from '../componentes/ui';
 import { AbaPetshop } from './config/AbaPetshop';
 import { AbaBloqueios } from './config/AbaBloqueios';
 import { AbaAcessos } from './config/AbaAcessos';
@@ -169,12 +169,13 @@ function FormServico({ servico, aoFechar }: { servico?: Servico; aoFechar: () =>
       </div>
       <div className="grade-precos">
         <span />
-        <span className="mudo">Preço (R$)</span>
+        <span className="mudo">Preço</span>
         <span className="mudo">Duração (min)</span>
         {PORTES.map((p) => (
           <div key={p} className="contents">
             <b>{p}</b>
-            <input inputMode="decimal" value={precos[p].preco} onChange={(e) => setPrecos({ ...precos, [p]: { ...precos[p], preco: e.target.value } })} />
+            <EntradaMoeda valor={numeroDeTexto(precos[p].preco)} rotuloAcessivel={`Preço do porte ${p}`}
+                          aoMudar={(v) => setPrecos({ ...precos, [p]: { ...precos[p], preco: textoDeNumero(v) } })} />
             <input inputMode="numeric" step={5} value={precos[p].duracao} onChange={(e) => setPrecos({ ...precos, [p]: { ...precos[p], duracao: e.target.value } })} />
           </div>
         ))}
@@ -460,13 +461,14 @@ function AbaBot() {
           <input inputMode="numeric" value={pausa} onChange={(e) => setPausa(e.target.value)} />
         </Campo>
       </div>
-      <Campo
+      <CampoTelefone
         rotulo="Celular para avisos"
+        celular
         largo
+        valor={normalizarTelefone(avisos)}
+        aoMudar={(e164) => setAvisos(e164 ?? '')}
         dica="Seu celular pessoal, diferente do WhatsApp do pet shop. Recebe os avisos do bot: tutor pedindo atendente, cancelamento e agendamento em período bloqueado."
-      >
-        <input id="bot-avisos" inputMode="tel" value={avisos} onChange={(e) => setAvisos(e.target.value)} placeholder="(19) 99123-4567" />
-      </Campo>
+      />
       <Campo rotulo="Saudação" largo dica="Use {bot} e {petshop} para inserir os nomes.">
         <textarea rows={2} value={saudacao} onChange={(e) => setSaudacao(e.target.value)} />
       </Campo>

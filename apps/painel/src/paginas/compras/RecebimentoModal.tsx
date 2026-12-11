@@ -12,7 +12,7 @@ import {
 } from '../../lib/compras';
 import { moeda } from '../../lib/formato';
 import { hoje, instante, somarDias } from '../../lib/tempo';
-import { Campo, Modal, useAvisos } from '../../componentes/ui';
+import { Campo, EntradaMoeda, Modal, useAvisos } from '../../componentes/ui';
 import { atualizarCompras, pendente, valorItem } from './comum';
 
 interface Linha {
@@ -178,8 +178,8 @@ export function RecebimentoModal({ pedido, aoFechar }: { pedido: Pedido | null; 
                         {pedido && <td className="num">{escreverNumero(l.maximo ?? 0)}</td>}
                         <td className="num"><input className="adm-num" inputMode="decimal" value={l.qtdTxt} aria-label={`Quantidade de ${pr?.nome}`}
                                                    onChange={(e) => mudaLinha(l.chave, { qtdTxt: e.target.value })} /></td>
-                        <td className="num"><input className="adm-num" inputMode="decimal" value={l.custoTxt} aria-label={`Custo de ${pr?.nome}`}
-                                                   onChange={(e) => mudaLinha(l.chave, { custoTxt: e.target.value })} /></td>
+                        <td className="num"><EntradaMoeda className="adm-num" rotuloAcessivel={`Custo de ${pr?.nome}`}
+                                                          valor={lerNumero(l.custoTxt)} aoMudar={(v) => mudaLinha(l.chave, { custoTxt: escreverNumero(v) })} /></td>
                         <td className="num">{moeda(valorItem(lerNumero(l.qtdTxt) ?? 0, lerNumero(l.custoTxt) ?? 0))}</td>
                         {!pedido && (
                           <td className="acoes-celula">
@@ -249,12 +249,11 @@ export function RecebimentoModal({ pedido, aoFechar }: { pedido: Pedido | null; 
 }
 
 function ValorParcela({ valor, aoMudar }: { valor: number; aoMudar: (v: number) => void }) {
-  const [txt, setTxt] = useState(escreverNumero(valor));
-  useEffect(() => setTxt(escreverNumero(valor)), [valor]);
+  const [v, setV] = useState<number | null>(valor);
+  useEffect(() => setV(valor), [valor]);
   return (
-    <input className="adm-num" inputMode="decimal" value={txt} aria-label="Valor da parcela"
-           onChange={(e) => setTxt(e.target.value)}
-           onBlur={() => { const v = lerNumero(txt); if (v !== null && v >= 0) aoMudar(Math.round(v * 100) / 100); else setTxt(escreverNumero(valor)); }} />
+    <EntradaMoeda className="adm-num" rotuloAcessivel="Valor da parcela" valor={v} aoMudar={setV}
+                  aoSair={() => { if (v !== null) aoMudar(v); else setV(valor); }} />
   );
 }
 

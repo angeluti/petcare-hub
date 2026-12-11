@@ -11,7 +11,7 @@ import {
 } from '../../lib/contas';
 import { moeda, normalizar } from '../../lib/formato';
 import { hoje } from '../../lib/tempo';
-import { Campo, Carregando, Modal, Vazio, useAvisos } from '../../componentes/ui';
+import { Campo, CampoMoeda, Carregando, Modal, Vazio, useAvisos } from '../../componentes/ui';
 import { dataCurta } from '../compras/comum';
 import { ContaModal, LancarModal, Resumo, situacao } from './comum';
 
@@ -155,7 +155,7 @@ function ReceberFiado({ conta, aoFechar }: { conta: ReceberAberta; aoFechar: () 
             {FORMAS_ATENDIMENTO.map((k) => <option key={k} value={k}>{FORMAS[k]}</option>)}
           </select>
         </Campo>
-        <Campo rotulo="Valor recebido agora"><input inputMode="decimal" value={valorTxt} onChange={(e) => setValorTxt(e.target.value)} /></Campo>
+        <CampoMoeda rotulo="Valor recebido agora" valor={lerNumero(valorTxt)} aoMudar={(v) => setValorTxt(escreverNumero(v))} />
       </div>
       {comCaixa && (
         <div className="checks adm-checks">

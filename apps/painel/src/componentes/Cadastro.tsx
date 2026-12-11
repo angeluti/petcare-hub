@@ -3,9 +3,9 @@ import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { cadastrarPet, cadastrarTutor } from '../lib/acoes';
 import { mensagemDeErro } from '../lib/erros';
-import { ESPECIES, PORTES, normalizarTelefone, telefone as fmtTel } from '../lib/formato';
+import { ESPECIES, PORTES, normalizarTelefone, problemaTelefone, telefoneLocal } from '../lib/formato';
 import type { TutorVinculo } from '../lib/tipos';
-import { Campo, useAvisos } from './ui';
+import { Campo, CampoTelefone, useAvisos } from './ui';
 
 export function FormTutor(props: {
   petshopId: string;
@@ -24,7 +24,7 @@ export function FormTutor(props: {
     setErro(null);
     const e164 = normalizarTelefone(tel);
     if (!nome.trim()) return setErro('Informe o nome.');
-    if (!e164 || !/^\+[1-9]\d{7,14}$/.test(e164)) return setErro('Telefone inválido. Use DDD + número, ex.: (19) 99123-4567.');
+    if (!e164 || problemaTelefone(telefoneLocal(e164) ?? '', true)) return setErro('WhatsApp inválido. Use DDD + celular com 9, ex.: (19) 99123-4567.');
 
     // Já é cliente deste pet shop? Usa o cadastro existente (a RPC não renomeia).
     const existente = props.tutores.find((t) => t.tutores?.telefone === e164);
@@ -51,9 +51,7 @@ export function FormTutor(props: {
         <Campo rotulo="Nome do tutor">
           <input value={nome} onChange={(e) => setNome(e.target.value)} autoFocus />
         </Campo>
-        <Campo rotulo="WhatsApp" dica={tel && normalizarTelefone(tel) ? fmtTel(normalizarTelefone(tel)) : 'DDD + número'}>
-          <input inputMode="tel" value={tel} onChange={(e) => setTel(e.target.value)} placeholder="(19) 99123-4567" />
-        </Campo>
+        <CampoTelefone rotulo="WhatsApp" celular dica="DDD + celular" valor={normalizarTelefone(tel)} aoMudar={(e164) => setTel(e164 ?? '')} />
       </div>
       {erro && <p className="erro-texto">{erro}</p>}
       <div className="acoes-linha">

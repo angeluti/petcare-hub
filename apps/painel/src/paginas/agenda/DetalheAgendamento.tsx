@@ -12,7 +12,7 @@ import { supabase, dado } from '../../lib/supabase';
 import { linkWhatsApp, moeda, telefone } from '../../lib/formato';
 import { diaDe, duracaoMin, hora, instante, rotuloDia, rotuloPeriodo, somarMinutos, type Dia } from '../../lib/tempo';
 import { STATUS_ROTULO, TIPO_BLOQUEIO_ROTULO, type AgendamentoLista, type Bloqueio, type StatusAgendamento } from '../../lib/tipos';
-import { Campo, Carregando, Modal, useAvisos, useConfirmar } from '../../componentes/ui';
+import { Campo, CampoMoeda, Carregando, Modal, useAvisos, useConfirmar } from '../../componentes/ui';
 
 type Painel = null | 'remarcar' | 'cancelar' | 'checkout';
 
@@ -293,9 +293,9 @@ function Checkout(props: {
   aoConfirmar: (pags: { forma: string; valor: number }[], fiado: boolean) => void;
 }) {
   const [forma, setForma] = useState('pix');
-  const [valor, setValor] = useState(String(props.ag.valor_total).replace('.', ','));
+  const [valor, setValor] = useState<number | null>(Number(props.ag.valor_total));
   const [fiado, setFiado] = useState(false);
-  const num = Number(valor.replace(/\./g, '').replace(',', '.'));
+  const num = valor ?? 0;
   return (
     <div className="subform">
       {!fiado && <SituacaoCaixaCheckout />}
@@ -305,13 +305,13 @@ function Checkout(props: {
             {FORMAS.map(([v, r]) => <option key={v} value={v}>{r}</option>)}
           </select>
         </Campo>
-        <Campo rotulo="Valor recebido (R$)">
-          <input inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} disabled={fiado} />
+        <CampoMoeda rotulo="Valor recebido" valor={valor} aoMudar={setValor} desabilitado={fiado} />
+        <Campo semRotulo>
+          <label className="check">
+            <input type="checkbox" checked={fiado} onChange={(e) => setFiado(e.target.checked)} />
+            Fiado (paga depois)
+          </label>
         </Campo>
-        <label className="check alinhado">
-          <input type="checkbox" checked={fiado} onChange={(e) => setFiado(e.target.checked)} />
-          Fiado (paga depois)
-        </label>
       </div>
       <div className="acoes-linha">
         <button className="btn" onClick={props.aoVoltar}>Voltar</button>

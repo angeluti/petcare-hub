@@ -12,7 +12,7 @@ import {
 import { useTutores } from '../../lib/consultas';
 import { moeda } from '../../lib/formato';
 import { hoje, somarDias } from '../../lib/tempo';
-import { Campo, Modal, useAvisos } from '../../componentes/ui';
+import { Campo, CampoMoeda, EntradaMoeda, Modal, useAvisos } from '../../componentes/ui';
 import { dataCurta } from '../compras/comum';
 
 export function situacao(c: { status: string; vencimento: string }, dia: string): { texto: string; classe: string } {
@@ -122,7 +122,7 @@ export function LancarModal({ tipo, aoFechar }: { tipo: TipoConta; aoFechar: () 
         <Campo rotulo="Documento (opcional)" dica="Nota, boleto ou recibo"><input value={documento} onChange={(e) => setDocumento(e.target.value)} /></Campo>
       </div>
       <div className="linha-campos">
-        <Campo rotulo="Valor total"><input inputMode="decimal" value={valorTxt} onChange={(e) => setValorTxt(e.target.value)} placeholder="0,00" /></Campo>
+        <CampoMoeda rotulo="Valor total" valor={lerNumero(valorTxt)} aoMudar={(v) => setValorTxt(escreverNumero(v))} />
         <Campo rotulo="Parcelas">
           <select value={n} onChange={(e) => setN(Number(e.target.value))}>
             {Array.from({ length: 12 }, (_, i) => i + 1).map((k) => <option key={k} value={k}>{k === 1 ? 'Única' : `${k} parcelas`}</option>)}
@@ -163,12 +163,11 @@ export function TabelaParcelas({ parcelas, aoMudar }: { parcelas: Parcela[]; aoM
 }
 
 function CampoValor({ valor, aoMudar }: { valor: number; aoMudar: (v: number) => void }) {
-  const [txt, setTxt] = useState(escreverNumero(valor));
-  useEffect(() => setTxt(escreverNumero(valor)), [valor]);
+  const [v, setV] = useState<number | null>(valor);
+  useEffect(() => setV(valor), [valor]);
   return (
-    <input className="adm-num" inputMode="decimal" value={txt} aria-label="Valor"
-           onChange={(e) => setTxt(e.target.value)}
-           onBlur={() => { const v = lerNumero(txt); if (v !== null && v >= 0) aoMudar(Math.round(v * 100) / 100); else setTxt(escreverNumero(valor)); }} />
+    <EntradaMoeda className="adm-num" rotuloAcessivel="Valor" valor={v} aoMudar={setV}
+                  aoSair={() => { if (v !== null) aoMudar(v); else setV(valor); }} />
   );
 }
 
@@ -280,7 +279,7 @@ export function ContaModal({ tipo, conta, aoFechar }: { tipo: TipoConta; conta: 
               {Object.entries(FORMAS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
           </Campo>
-          <Campo rotulo="Valor" dica="Com juros ou desconto, informe o valor efetivo"><input inputMode="decimal" value={valorTxt} onChange={(e) => setValorTxt(e.target.value)} /></Campo>
+          <CampoMoeda rotulo="Valor" dica="Com juros ou desconto, informe o valor efetivo" valor={lerNumero(valorTxt)} aoMudar={(v) => setValorTxt(escreverNumero(v))} />
         </div>
       )}
       {acao === 'baixar' && comCaixa && (
@@ -303,9 +302,8 @@ export function ContaModal({ tipo, conta, aoFechar }: { tipo: TipoConta; conta: 
           </div>
           <div className="linha-campos">
             <Campo rotulo="Vencimento"><input type="date" value={venc} onChange={(e) => setVenc(e.target.value)} /></Campo>
-            <Campo rotulo="Valor" dica={daCompra ? 'Vem do recebimento de compra' : undefined}>
-              <input inputMode="decimal" value={valorTxt} disabled={daCompra} onChange={(e) => setValorTxt(e.target.value)} />
-            </Campo>
+            <CampoMoeda rotulo="Valor" dica={daCompra ? 'Vem do recebimento de compra' : undefined} desabilitado={daCompra}
+                        valor={lerNumero(valorTxt)} aoMudar={(v) => setValorTxt(escreverNumero(v))} />
           </div>
           <Campo rotulo="Observação" largo><textarea rows={2} value={obs} onChange={(e) => setObs(e.target.value)} /></Campo>
         </>

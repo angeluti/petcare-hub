@@ -91,9 +91,9 @@ export function mascaraMoeda(v: number | null): string {
   return v === null ? '' : numeroFmt.format(v);
 }
 
-/** Digitação: os dígitos entram pelos centavos. "12345" → 123.45 */
+/** Digitação: os dígitos entram pelos centavos. "12345" → 123.45 · "0" → 0 · "" → null */
 export function moedaDeDigitos(txt: string): number | null {
-  const d = txt.replace(/\D/g, '').replace(/^0+/, '');
+  const d = txt.replace(/\D/g, '');
   if (!d) return null;
   return Math.min(Number(d), MOEDA_MAX_CENTAVOS) / 100;
 }
@@ -107,4 +107,17 @@ export function moedaDeTextoColado(txt: string): number | null {
   const centavos = m ? m[2].padEnd(2, '0') : '00';
   const total = Number(`${inteiro || '0'}${centavos}`);
   return Number.isFinite(total) ? Math.min(total, MOEDA_MAX_CENTAVOS) / 100 : null;
+}
+
+/** Telas que guardam o valor como texto ("1234,5"): texto → número (null se vazio ou inválido). */
+export function numeroDeTexto(txt: string | null | undefined): number | null {
+  const t = (txt ?? '').trim();
+  if (!t) return null;
+  const n = Number(t.replace(/\./g, '').replace(',', '.'));
+  return Number.isFinite(n) ? n : null;
+}
+
+/** Número → texto no formato que essas telas já leem ("1234,5"); null → "". */
+export function textoDeNumero(v: number | null | undefined): string {
+  return v === null || v === undefined ? '' : String(v).replace('.', ',');
 }

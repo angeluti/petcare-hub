@@ -7,8 +7,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { usePetshop } from '../../contexto/PetshopAtual';
 import { supabase, dado } from '../../lib/supabase';
 import { mensagemDeErro } from '../../lib/erros';
-import { normalizarTelefone, telefone } from '../../lib/formato';
-import { Campo, useAvisos } from '../../componentes/ui';
+import { normalizarTelefone, problemaTelefone, telefone, telefoneLocal } from '../../lib/formato';
+import { Campo, useAvisos, CampoTelefone } from '../../componentes/ui';
 
 const BUCKET = 'logos';
 const TIPOS_LOGO = ['image/png', 'image/jpeg', 'image/webp'];
@@ -51,7 +51,7 @@ export function AbaPetshop() {
     let tel: string | null = null;
     if (f.telefone.trim()) {
       tel = normalizarTelefone(f.telefone);
-      if (!tel || !/^\+[1-9]\d{7,14}$/.test(tel)) return setErro('Telefone inválido. Use DDD + número, ex.: (19) 3888-1234.');
+      if (!tel || problemaTelefone(telefoneLocal(tel) ?? '', false)) return setErro('Telefone inválido. Use DDD + número, ex.: (19) 3888-1234.');
     }
     setSalvando(true);
     try {
@@ -104,7 +104,6 @@ export function AbaPetshop() {
     }
   }
 
-  const telPrevia = f.telefone.trim() ? normalizarTelefone(f.telefone) : null;
 
   return (
     <div className="aba-corpo">
@@ -133,9 +132,8 @@ export function AbaPetshop() {
 
       <div className="linha-campos">
         <Campo rotulo="Nome do pet shop"><input value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} /></Campo>
-        <Campo rotulo="Telefone de contato" dica={telPrevia ? telefone(telPrevia) : 'Fixo ou celular, com DDD'}>
-          <input inputMode="tel" value={f.telefone} onChange={(e) => setF({ ...f, telefone: e.target.value })} placeholder="(19) 3888-1234" />
-        </Campo>
+        <CampoTelefone rotulo="Telefone de contato" dica="Fixo ou celular, com DDD"
+                       valor={normalizarTelefone(f.telefone)} aoMudar={(e164) => setF({ ...f, telefone: e164 ?? '' })} />
       </div>
       <Campo rotulo="Endereço" largo dica="Como o tutor deve ler: rua, número, bairro e cidade">
         <input value={f.endereco} onChange={(e) => setF({ ...f, endereco: e.target.value })} placeholder="Rua das Flores, 120 - Centro, Valinhos/SP" />

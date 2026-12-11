@@ -4,8 +4,8 @@ import { useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { usePetshop } from '../../contexto/PetshopAtual';
 import { erroAdm, salvarFornecedor, useFornecedores, type Fornecedor, type FornecedorForm } from '../../lib/administracao';
-import { normalizar } from '../../lib/formato';
-import { Campo, Carregando, Modal, Vazio, useAvisos } from '../../componentes/ui';
+import { normalizar, normalizarTelefone, problemaTelefone, telefone, telefoneLocal } from '../../lib/formato';
+import { Campo, CampoTelefone, Carregando, Modal, Vazio, useAvisos } from '../../componentes/ui';
 
 export function AbaFornecedores({ podeEditar }: { podeEditar: boolean }) {
   const { petshop } = usePetshop();
@@ -39,7 +39,7 @@ export function AbaFornecedores({ podeEditar }: { podeEditar: boolean }) {
                 <tr key={f.id} className={`clicavel${f.ativo ? '' : ' inativo'}`} onClick={() => setAberto(f.id)}>
                   <td><b>{f.nome}</b>{f.documento && <div className="mudo adm-pequeno">{f.documento}</div>}{!f.ativo && <span className="tag">inativo</span>}</td>
                   <td>{f.contato ?? <span className="mudo">—</span>}</td>
-                  <td>{f.telefone ?? <span className="mudo">—</span>}</td>
+                  <td>{f.telefone ? telefone(f.telefone) : <span className="mudo">—</span>}</td>
                   <td>{f.email ?? <span className="mudo">—</span>}</td>
                   <td className="num">{f.prazo_entrega_dias === null ? <span className="mudo">—</span> : `${f.prazo_entrega_dias} dia${f.prazo_entrega_dias === 1 ? '' : 's'}`}</td>
                 </tr>
@@ -85,6 +85,8 @@ function FornecedorModal({ fornecedor, podeEditar, aoFechar }: { fornecedor: For
     const prazo = prazoTxt.trim() === '' ? null : Number(prazoTxt);
     if (prazo !== null && (!Number.isInteger(prazo) || prazo < 0)) return setErro('Prazo de entrega em dias inteiros.');
     if (f.email && f.email.trim() && !/^\S+@\S+\.\S+$/.test(f.email.trim())) return setErro('E-mail inválido.');
+    const tel = normalizarTelefone(f.telefone ?? '');
+    if (tel && problemaTelefone(telefoneLocal(tel) ?? '', false)) return setErro('Telefone inválido. Use DDD + número.');
     setSalvando(true);
     try {
       await salvarFornecedor(petshop.id, { ...f, prazo_entrega_dias: prazo }, fornecedor?.id);
@@ -116,7 +118,8 @@ function FornecedorModal({ fornecedor, podeEditar, aoFechar }: { fornecedor: For
       </div>
       <div className="linha-campos">
         <Campo rotulo="Contato (opcional)" dica="Nome de quem atende"><input value={f.contato ?? ''} onChange={(e) => muda('contato', e.target.value)} disabled={leitura} /></Campo>
-        <Campo rotulo="Telefone (opcional)"><input inputMode="tel" value={f.telefone ?? ''} onChange={(e) => muda('telefone', e.target.value)} disabled={leitura} /></Campo>
+        <CampoTelefone rotulo="Telefone (opcional)" desabilitado={leitura}
+                       valor={normalizarTelefone(f.telefone ?? '')} aoMudar={(e164) => muda('telefone', e164 ?? '')} />
       </div>
       <div className="linha-campos">
         <Campo rotulo="E-mail (opcional)"><input type="email" value={f.email ?? ''} onChange={(e) => muda('email', e.target.value)} disabled={leitura} /></Campo>

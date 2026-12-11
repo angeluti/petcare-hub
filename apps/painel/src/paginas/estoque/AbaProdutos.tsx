@@ -12,7 +12,7 @@ import {
   type Produto, type ProdutoForm, type UnidadeBase,
 } from '../../lib/administracao';
 import { normalizar } from '../../lib/formato';
-import { Campo, Carregando, Modal, Vazio, useAvisos } from '../../componentes/ui';
+import { Campo, CampoMoeda, Carregando, Modal, Vazio, useAvisos } from '../../componentes/ui';
 import { QtdInput } from './QtdInput';
 
 type Filtro = 'todos' | 'insumo' | 'venda' | 'minimo' | 'inativos';
@@ -261,9 +261,8 @@ function ProdutoModal(props: {
               </div>
             </Campo>
             {f.usa_como_venda && (
-              <Campo rotulo="Preço de venda (opcional)" dica="Usado quando a Loja entrar">
-                <input inputMode="decimal" value={precoTxt} onChange={(e) => setPrecoTxt(e.target.value)} disabled={leitura} placeholder="0,00" />
-              </Campo>
+              <CampoMoeda rotulo="Preço de venda (opcional)" dica="Usado quando a Loja entrar" desabilitado={leitura}
+                          valor={lerNumero(precoTxt)} aoMudar={(v) => setPrecoTxt(escreverNumero(v))} />
             )}
           </div>
           <div className="linha-campos">

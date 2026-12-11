@@ -8,10 +8,10 @@ import {
   useCategoriasCaixa, useResumoCaixa, useSituacaoCaixa,
 } from '../../lib/caixa';
 import { FORMAS } from '../../lib/contas';
-import { lerNumero } from '../../lib/administracao';
+import { escreverNumero, lerNumero } from '../../lib/administracao';
 import { moeda } from '../../lib/formato';
 import { diaDe, hora } from '../../lib/tempo';
-import { Campo, Carregando, Modal, useAvisos } from '../../componentes/ui';
+import { Campo, CampoMoeda, Carregando, Modal, useAvisos } from '../../componentes/ui';
 import { dataCurta } from '../compras/comum';
 import { LivroCaixa, TabelaEsperado } from './comum';
 
@@ -141,7 +141,8 @@ function AbrirModal({ aoFechar }: { aoFechar: () => void }) {
     <Modal titulo="Abrir caixa" aberto aoFechar={aoFechar}
       rodape={<Rodape ocupado={ocupado} rotulo="Abrir caixa" aoFechar={aoFechar} aoConfirmar={confirmar} />}>
       <div className="linha-campos">
-        <Campo rotulo="Fundo de troco (dinheiro na gaveta)"><input inputMode="decimal" placeholder="0,00" value={fundoTxt} onChange={(e) => setFundoTxt(e.target.value)} autoFocus /></Campo>
+        <CampoMoeda rotulo="Fundo de troco (dinheiro na gaveta)" autoFocus
+                    valor={lerNumero(fundoTxt)} aoMudar={(v) => setFundoTxt(escreverNumero(v))} />
       </div>
       <Campo rotulo="Observação" largo><input value={obs} onChange={(e) => setObs(e.target.value)} /></Campo>
       <p className="nota">Pagamentos registrados com o caixa fechado entram neste caixa.</p>
@@ -170,7 +171,7 @@ function MovimentoModal({ tipo, aoFechar }: { tipo: 'sangria' | 'suprimento'; ao
     <Modal titulo={titulo} aberto aoFechar={aoFechar}
       rodape={<Rodape ocupado={ocupado} rotulo="Registrar" aoFechar={aoFechar} aoConfirmar={confirmar} />}>
       <div className="linha-campos">
-        <Campo rotulo="Valor em dinheiro"><input inputMode="decimal" value={valorTxt} onChange={(e) => setValorTxt(e.target.value)} autoFocus /></Campo>
+        <CampoMoeda rotulo="Valor em dinheiro" autoFocus valor={lerNumero(valorTxt)} aoMudar={(v) => setValorTxt(escreverNumero(v))} />
         <Campo rotulo="Motivo"><input value={motivo} onChange={(e) => setMotivo(e.target.value)}
           placeholder={tipo === 'sangria' ? 'Depósito no banco' : 'Troco do cofre'} /></Campo>
       </div>
@@ -218,7 +219,7 @@ function DespesaModal({ aoFechar }: { aoFechar: () => void }) {
             {Object.entries(FORMAS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
         </Campo>
-        <Campo rotulo="Valor"><input inputMode="decimal" value={valorTxt} onChange={(e) => setValorTxt(e.target.value)} /></Campo>
+        <CampoMoeda rotulo="Valor" valor={lerNumero(valorTxt)} aoMudar={(v) => setValorTxt(escreverNumero(v))} />
         <Campo rotulo="Documento" dica="Nota ou recibo, se houver"><input value={documento} onChange={(e) => setDocumento(e.target.value)} /></Campo>
       </div>
       <p className="nota">A despesa sai do caixa e fica em Contas a pagar como já paga.</p>
@@ -271,10 +272,9 @@ function FecharModal({ sessaoId, numero, aoFechar }: { sessaoId: string; numero:
       <p className="mudo">Informe o que você contou. O sistema compara com o esperado depois do fechamento.</p>
       <div className="linha-campos">
         {FORMAS_CONTAGEM.map((f) => (
-          <Campo key={f} rotulo={FORMAS[f]} dica={f === 'dinheiro' ? 'Toda a gaveta, com o fundo de troco' : f === 'pix' ? 'Total do extrato' : f === 'debito' || f === 'credito' ? 'Total da maquininha' : undefined}>
-            <input inputMode="decimal" placeholder="0,00" value={valores[f] ?? ''} autoFocus={f === 'dinheiro'}
-              onChange={(e) => setValores({ ...valores, [f]: e.target.value })} />
-          </Campo>
+          <CampoMoeda key={f} rotulo={FORMAS[f]} autoFocus={f === 'dinheiro'}
+            dica={f === 'dinheiro' ? 'Toda a gaveta, com o fundo de troco' : f === 'pix' ? 'Total do extrato' : f === 'debito' || f === 'credito' ? 'Total da maquininha' : undefined}
+            valor={lerNumero(valores[f] ?? '')} aoMudar={(v) => setValores({ ...valores, [f]: escreverNumero(v) })} />
         ))}
       </div>
       <p className="nota">Deixe em branco a forma que não teve movimento. O valor em branco conta como zero.</p>

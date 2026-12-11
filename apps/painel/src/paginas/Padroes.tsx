@@ -63,8 +63,8 @@ export function Padroes() {
         <div className="linha-campos">
           <CampoMoeda rotulo="Valor" valor={valor} aoMudar={setValor} dica={`Entregue à tela: ${valor ?? 'null'}`} />
           <CampoMoeda rotulo="Valor opcional" valor={valorVazio} aoMudar={setValorVazio} dica={valorVazio === null ? 'Vazio (null)' : moeda(valorVazio)} />
-          <CampoTelefone rotulo="Telefone de contato" valor={fixo} aoMudar={setFixo} dica={fixo ? `Salva ${fixo}` : 'Fixo ou celular'} />
-          <CampoTelefone rotulo="WhatsApp" celular obrigatorio valor={cel} aoMudar={setCel} dica={cel ? `Salva ${cel} · ${telefone(cel)}` : 'Celular com 9'} />
+          <CampoTelefone rotulo="Telefone de contato" valor={fixo} aoMudar={(e) => setFixo(e)} dica={fixo ? `Salva ${fixo}` : 'Fixo ou celular'} />
+          <CampoTelefone rotulo="WhatsApp" celular obrigatorio valor={cel} aoMudar={(e) => setCel(e)} dica={cel ? `Salva ${cel} · ${telefone(cel)}` : 'Celular com 9'} />
         </div>
       </section>
 

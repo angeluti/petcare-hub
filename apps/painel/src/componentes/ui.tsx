@@ -105,13 +105,16 @@ const PROBLEMA_TELEFONE: Record<Exclude<ProblemaTelefone, null>, string> = {
 };
 
 /**
- * Telefone do Brasil: a tela mostra (DDD) número; aoMudar recebe E.164 (+55…) quando o número
- * está completo e válido, ou null. Número de outro país (entrado pelo bot) aparece só para leitura.
+ * Telefone do Brasil: a tela mostra (DDD) número e grava E.164 (+55…).
+ * aoMudar(e164, valido): e164 = +55 + o que foi digitado (mesmo incompleto) ou null se vazio;
+ * valido = número completo, com DDD válido (e celular, se exigido). Quem salva decide o que
+ * fazer com um número inválido; o campo já mostra o erro ao sair dele.
+ * Número de outro país (entrado pelo bot) aparece só para leitura.
  */
 export function CampoTelefone(props: {
-  rotulo: string; valor: string | null; aoMudar: (e164: string | null) => void;
+  rotulo: string; valor: string | null; aoMudar: (e164: string | null, valido: boolean) => void;
   /** exige celular (WhatsApp, avisos) */
-  celular?: boolean; obrigatorio?: boolean; dica?: ReactNode; desabilitado?: boolean; tamanho?: TamanhoCampo;
+  celular?: boolean; obrigatorio?: boolean; dica?: ReactNode; desabilitado?: boolean; tamanho?: TamanhoCampo; largo?: boolean;
 }) {
   const local = telefoneLocal(props.valor);
   const [digitos, setDigitos] = useState(local ?? '');
@@ -119,11 +122,11 @@ export function CampoTelefone(props: {
   const ultimoEnviado = useRef<string | null>(props.valor);
   // Valor trocado por fora (outro registro aberto no mesmo formulário).
   useEffect(() => {
-    if (props.valor !== ultimoEnviado.current) { setDigitos(telefoneLocal(props.valor) ?? ''); ultimoEnviado.current = props.valor; }
+    if ((props.valor || null) !== (ultimoEnviado.current || null)) { setDigitos(telefoneLocal(props.valor) ?? ''); ultimoEnviado.current = props.valor; }
   }, [props.valor]);
 
   if (local === null) {
-    return <Campo rotulo={props.rotulo} tamanho={props.tamanho ?? 'p'} dica="Número de fora do Brasil"><input value={props.valor ?? ''} readOnly /></Campo>;
+    return <Campo rotulo={props.rotulo} tamanho={props.tamanho ?? 'p'} largo={props.largo} dica="Número de fora do Brasil"><input value={props.valor ?? ''} readOnly /></Campo>;
   }
   const problema = digitos ? problemaTelefone(digitos, !!props.celular) : props.obrigatorio ? 'incompleto' : null;
 
@@ -132,13 +135,13 @@ export function CampoTelefone(props: {
     // Apagou só um caractere da máscara ("(", ")", "-", espaço): apaga o dígito anterior.
     if (d === digitos && txt.length < mascaraTelefone(digitos).length) d = d.slice(0, -1);
     setDigitos(d);
-    const e164 = d && !problemaTelefone(d, !!props.celular) ? `+55${d}` : null;
+    const e164 = d ? `+55${d}` : null;
     ultimoEnviado.current = e164;
-    props.aoMudar(e164);
+    props.aoMudar(e164, !!d && !problemaTelefone(d, !!props.celular));
   }
 
   return (
-    <Campo rotulo={props.rotulo} tamanho={props.tamanho ?? 'p'} dica={props.dica}
+    <Campo rotulo={props.rotulo} tamanho={props.tamanho ?? 'p'} largo={props.largo} dica={props.dica}
            erro={tocado && problema ? PROBLEMA_TELEFONE[problema] : null}>
       <input inputMode="tel" autoComplete="tel-national" value={mascaraTelefone(digitos)} disabled={props.desabilitado}
              placeholder={props.celular ? '(19) 99123-4567' : '(19) 3888-1234'} aria-invalid={tocado && !!problema}
@@ -148,23 +151,40 @@ export function CampoTelefone(props: {
 }
 
 /**
- * Valor em reais: "R$ 1.234,56" no próprio campo, à direita, com milhar e centavos. Os dígitos entram pelos
- * centavos (1, 2, 5, 0 → 0,01 → 0,12 → 1,25 → 12,50); apagar tira o último dígito.
+ * Valor em reais: "R$ 1.234,56" no próprio campo, à direita, com milhar e centavos. Os dígitos
+ * entram pelos centavos (1, 2, 5, 0 → 0,01 → 0,12 → 1,25 → 12,50); apagar tira o último dígito.
  * aoMudar recebe o número em reais (2 casas) ou null quando vazio. Nunca negativo.
+ * EntradaMoeda é só o input (célula de tabela, linha de parcelas); CampoMoeda vem com rótulo.
  */
-export function CampoMoeda(props: {
-  rotulo: string; valor: number | null; aoMudar: (v: number | null) => void;
-  dica?: ReactNode; erro?: string | null; desabilitado?: boolean; tamanho?: TamanhoCampo; autoFocus?: boolean;
+export function EntradaMoeda(props: {
+  valor: number | null; aoMudar: (v: number | null) => void;
+  desabilitado?: boolean; autoFocus?: boolean; className?: string; rotuloAcessivel?: string; aoSair?: () => void;
 }) {
   const ref = useRef<HTMLInputElement>(null);
   const fimDoCampo = () => requestAnimationFrame(() => { const el = ref.current; if (el) el.setSelectionRange(el.value.length, el.value.length); });
   return (
-    <Campo rotulo={props.rotulo} tamanho={props.tamanho ?? 'p'} dica={props.dica} erro={props.erro}>
-      <input ref={ref} className="campo-moeda" inputMode="numeric" value={props.valor === null ? '' : `R$ ${mascaraMoeda(props.valor)}`}
-             placeholder="R$ 0,00" disabled={props.desabilitado} autoFocus={props.autoFocus}
-             onChange={(e) => { props.aoMudar(moedaDeDigitos(e.target.value)); fimDoCampo(); }}
-             onPaste={(e) => { e.preventDefault(); props.aoMudar(moedaDeTextoColado(e.clipboardData.getData('text'))); fimDoCampo(); }}
-             onFocus={fimDoCampo} />
+    <input ref={ref} className={`campo-moeda ${props.className ?? ''}`.trim()} inputMode="numeric"
+           value={props.valor === null ? '' : `R$ ${mascaraMoeda(props.valor)}`} placeholder="R$ 0,00"
+           disabled={props.desabilitado} autoFocus={props.autoFocus} aria-label={props.rotuloAcessivel}
+           onChange={(e) => {
+             const txt = e.target.value;
+             let v = moedaDeDigitos(txt);
+             // Apagando em "R$ 0,00": esvazia o campo (senão os zeros nunca saem).
+             if (v === 0 && props.valor === 0 && txt.length < `R$ ${mascaraMoeda(0)}`.length) v = null;
+             props.aoMudar(v); fimDoCampo();
+           }}
+           onPaste={(e) => { e.preventDefault(); props.aoMudar(moedaDeTextoColado(e.clipboardData.getData('text'))); fimDoCampo(); }}
+           onFocus={fimDoCampo} onBlur={props.aoSair} />
+  );
+}
+
+export function CampoMoeda(props: {
+  rotulo: string; valor: number | null; aoMudar: (v: number | null) => void;
+  dica?: ReactNode; erro?: string | null; desabilitado?: boolean; tamanho?: TamanhoCampo; largo?: boolean; autoFocus?: boolean;
+}) {
+  return (
+    <Campo rotulo={props.rotulo} tamanho={props.tamanho ?? 'p'} largo={props.largo} dica={props.dica} erro={props.erro}>
+      <EntradaMoeda valor={props.valor} aoMudar={props.aoMudar} desabilitado={props.desabilitado} autoFocus={props.autoFocus} />
     </Campo>
   );
 }
