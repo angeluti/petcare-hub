@@ -148,7 +148,7 @@ export function CampoTelefone(props: {
 }
 
 /**
- * Valor em reais: "R$" fixo e valor à direita com milhar e centavos. Os dígitos entram pelos
+ * Valor em reais: "R$ 1.234,56" no próprio campo, à direita, com milhar e centavos. Os dígitos entram pelos
  * centavos (1, 2, 5, 0 → 0,01 → 0,12 → 1,25 → 12,50); apagar tira o último dígito.
  * aoMudar recebe o número em reais (2 casas) ou null quando vazio. Nunca negativo.
  */
@@ -160,14 +160,11 @@ export function CampoMoeda(props: {
   const fimDoCampo = () => requestAnimationFrame(() => { const el = ref.current; if (el) el.setSelectionRange(el.value.length, el.value.length); });
   return (
     <Campo rotulo={props.rotulo} tamanho={props.tamanho ?? 'p'} dica={props.dica} erro={props.erro}>
-      <span className={`campo-moeda${props.desabilitado ? ' desabilitado' : ''}`}>
-        <span className="campo-moeda-prefixo" aria-hidden>R$</span>
-        <input ref={ref} inputMode="numeric" value={mascaraMoeda(props.valor)} placeholder="0,00" disabled={props.desabilitado}
-               autoFocus={props.autoFocus} aria-label={`${props.rotulo}, em reais`}
-               onChange={(e) => { props.aoMudar(moedaDeDigitos(e.target.value)); fimDoCampo(); }}
-               onPaste={(e) => { e.preventDefault(); props.aoMudar(moedaDeTextoColado(e.clipboardData.getData('text'))); fimDoCampo(); }}
-               onFocus={fimDoCampo} />
-      </span>
+      <input ref={ref} className="campo-moeda" inputMode="numeric" value={props.valor === null ? '' : `R$ ${mascaraMoeda(props.valor)}`}
+             placeholder="R$ 0,00" disabled={props.desabilitado} autoFocus={props.autoFocus}
+             onChange={(e) => { props.aoMudar(moedaDeDigitos(e.target.value)); fimDoCampo(); }}
+             onPaste={(e) => { e.preventDefault(); props.aoMudar(moedaDeTextoColado(e.clipboardData.getData('text'))); fimDoCampo(); }}
+             onFocus={fimDoCampo} />
     </Campo>
   );
 }

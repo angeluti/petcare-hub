@@ -279,13 +279,8 @@ button.menu-grupo-titulo:hover { color: var(--tinta); }
 .campo.sem-rotulo .campo-controle .check { margin: 0; }
 /* Linha de campos: alinha pelo topo, então dica ou erro embaixo de um campo não empurra os vizinhos. */
 .linha-campos { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; margin-bottom: 10px; }
-/* Valor em reais: R$ fixo dentro da caixa, valor à direita, algarismos de largura igual */
-.campo-moeda { display: flex; align-items: center; background: var(--superficie); border: 1px solid var(--linha); border-radius: 8px; }
-.campo-moeda:focus-within { outline: 2px solid var(--acento); outline-offset: 1px; }
-.campo-moeda.desabilitado { opacity: .6; }
-.campo-moeda-prefixo { padding-left: 10px; color: var(--mudo); font-variant-numeric: tabular-nums; }
-.campo-moeda input { border: 0; background: none; text-align: right; font-variant-numeric: tabular-nums; padding-left: 6px; height: 37px !important; } /* a caixa é o .campo-moeda (39 px com a borda) */
-.campo-moeda input:focus-visible { outline: none; }
+/* Valor em reais: "R$" no próprio texto, à direita, algarismos de largura igual */
+.campo-moeda { text-align: right; font-variant-numeric: tabular-nums; }
 /* Ações do formulário: destrutiva à esquerda; principal à direita e por último */
 .acoes-form { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 .acoes-form-destrutiva { margin-right: auto; display: flex; gap: 8px; }
